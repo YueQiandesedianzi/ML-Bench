@@ -35,3 +35,9 @@ Thumbs.db
 # v0.2 工作台项目（用户数据与运行产物，不入库）
 projects/
 /workbooks/
+
+# 可按需重建的历史演示图片，保留生成器和布局测试
+/docs/assets/机器学习建模探索工作台-界面预览-*.png
+/docs/assets/机器学习建模探索工作台-运行过程.png
+/docs/assets/机器学习建模探索工作台-契约模式对照图.png
+/docs/assets/案例[1-5]过程-*.png
