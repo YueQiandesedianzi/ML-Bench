@@ -450,9 +450,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, (FRONTEND / "preflight.html").read_bytes(), "text/html; charset=utf-8")
         if path == "/stage2":
             return self._send(200, (FRONTEND / "stage2.html").read_bytes(), "text/html; charset=utf-8")
+        if path in ("/bench-v5", "/bench-v5.html"):
+            return self._send(200, (FRONTEND / "bench-v5.html").read_bytes(), "text/html; charset=utf-8")
         if path == "/stage3":
             return self._send(200, (FRONTEND / "stage3.html").read_bytes(), "text/html; charset=utf-8")
         if path in (
+            "/bench-v5.js", "/bench-v5.css", "/bench-v5-worker.js",
+            "/bench-v5-toy-60.js", "/bench-v5-toy-70.js", "/bench-v5-toy-50.js",
             "/app.js", "/styles.css", "/workbench-shell.css",
             "/viscosity.js", "/viscosity.css", "/preflight.js", "/preflight.css",
             "/stage2.js", "/stage2.css", "/stage3.js", "/stage3.css",
