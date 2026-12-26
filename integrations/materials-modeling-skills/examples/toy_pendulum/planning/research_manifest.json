@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "project_id": "toy-pendulum",
+  "domain_profile": "synthetic_signal",
+  "current_gate": "R3",
+  "status": "protocol_draft",
+  "inference_target": "custom",
+  "artifacts": {
+    "split_protocol": "planning/validation/split_protocol.example.json"
+  },
+  "allowed": {
+    "feature_building": false,
+    "model_training": false,
+    "external_claims": false,
+    "next_batch_design": false,
+    "paper_claim_freeze": false
+  },
+  "blockers": [
+    "Toy example only. No observations collected."
+  ],
+  "next_action": {
+    "owner": "human",
+    "skill": "validation-protocol-freezer",
+    "reason": "Generate simulated pendulum oscillations and review separation by rig_id."
+  }
+}

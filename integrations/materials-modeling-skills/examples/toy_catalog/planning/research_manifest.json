@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "project_id": "toy-catalog",
+  "domain_profile": "synthetic_catalog",
+  "current_gate": "R2",
+  "status": "lineage_in_progress",
+  "inference_target": "custom",
+  "artifacts": {
+    "split_protocol": "planning/validation/split_protocol.example.json"
+  },
+  "allowed": {
+    "feature_building": false,
+    "model_training": false,
+    "external_claims": false,
+    "next_batch_design": false,
+    "paper_claim_freeze": false
+  },
+  "blockers": [
+    "Toy example only. No observations collected."
+  ],
+  "next_action": {
+    "owner": "human",
+    "skill": "validation-protocol-freezer",
+    "reason": "Generate fictional colored tile dimensions and review separation by catalog_id."
+  }
+}

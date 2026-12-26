@@ -1,0 +1,33 @@
+{
+  "protocol_id": "toy_catalog-draft",
+  "inference_target": "custom",
+  "outer_split": {
+    "strategy": "group_holdout",
+    "group_keys": [
+      "catalog_id"
+    ],
+    "held_out_groups": [
+      "toy-blue"
+    ],
+    "n_splits": null
+  },
+  "inner_split": {
+    "strategy": "group_kfold",
+    "group_key": "catalog_id",
+    "n_splits": 2
+  },
+  "pipeline_scope": {
+    "preprocessing": "inner_train_only",
+    "feature_selection": "inner_train_only",
+    "augmentation": "disabled",
+    "representation_learning": "inner_train_only"
+  },
+  "blind_sets": [],
+  "metrics": [
+    "mae"
+  ],
+  "status": "DRAFT",
+  "frozen_at": null,
+  "frozen_by": null,
+  "protocol_hash": null
+}
