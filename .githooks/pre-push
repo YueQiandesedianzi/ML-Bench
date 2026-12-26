@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+while read -r localref new remoteref old; do
+    case "$new" in 0000000000000000000000000000000000000000) continue;; esac
+    if git cat-file -e "$old^{commit}" 2>/dev/null; then
+        revisions=$(git rev-list "$old..$new")
+    else
+        revisions=$(git rev-list "$new" --not --remotes)
+    fi
+    python3 -I scripts/privacy_check.py "$new"
+    for rev in $revisions; do python3 -I scripts/privacy_check.py "$rev"; done
+done
