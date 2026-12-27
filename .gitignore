@@ -41,3 +41,6 @@ projects/
 /docs/assets/机器学习建模探索工作台-运行过程.png
 /docs/assets/机器学习建模探索工作台-契约模式对照图.png
 /docs/assets/案例[1-5]过程-*.png
+
+# Tg 实验默认输出，包括分组清单和可选的逐行预测。
+/runs/

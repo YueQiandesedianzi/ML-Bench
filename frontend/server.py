@@ -33,6 +33,7 @@ PROJECTS = []
 WORKBENCH_PROJECT: Path | None = None
 PREFLIGHT_REPORT: Path | None = None
 STAGE2 = None
+TG_STUDY = None
 STAGE2_ENDPOINT = "/api/workbench/stage2"
 STAGE3_ENDPOINT = "/api/workbench/stage3"
 STAGE2_ACTIONS = {"drafts", "validate", "confirm", "run"}
@@ -442,6 +443,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         path = parsed.path
+        if TG_STUDY and (self.path in TG_STUDY.RESOURCES or self.path == "/api/tg/config"):
+            return TG_STUDY.serve(self)
+        if path == "/tg":
+            return self._send(200, (FRONTEND / "tg.html").read_bytes(), "text/html; charset=utf-8")
+        if path == "/api/tg/config":
+            return self._send(200, b'{"enabled":false}', extra_headers={"Cache-Control": "no-store"})
         if path in ("/", "/index.html"):
             return self._send(200, (FRONTEND / "index.html").read_bytes(), "text/html; charset=utf-8")
         if path == "/viscosity":
@@ -455,6 +462,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/stage3":
             return self._send(200, (FRONTEND / "stage3.html").read_bytes(), "text/html; charset=utf-8")
         if path in (
+            "/tg.js", "/tg.css", "/tg-plan.js", "/tg-canvas.js", "/tg-canvas.css",
             "/bench-v5.js", "/bench-v5.css", "/bench-v5-worker.js",
             "/bench-v5-toy-60.js", "/bench-v5-toy-70.js", "/bench-v5-toy-50.js",
             "/app.js", "/styles.css", "/workbench-shell.css",
@@ -720,6 +728,8 @@ class Handler(BaseHTTPRequestHandler):
             return respond(503, {"error": f"第 {stage} 阶段暂不可用。请检查本地运行环境。"})
 
     def do_POST(self):
+        if TG_STUDY and self.path in TG_STUDY.ACTIONS:
+            return TG_STUDY.serve(self)
         parsed = urlparse(self.path)
         prefix = STAGE2_ENDPOINT + "/"
         if parsed.path.startswith(prefix) and not parsed.params and not parsed.query:
@@ -770,7 +780,11 @@ if __name__ == "__main__":
         index = 0
         while index < len(argv):
             item = argv[index]
-            if item == "--project" and index + 1 < len(argv):
+            if item == "--tg-study":
+                sys.path.insert(0, str(WORKSPACE))
+                from workbench import tg_http as TG_STUDY
+                index += 1
+            elif item == "--project" and index + 1 < len(argv):
                 projects.append(argv[index + 1])
                 index += 2
             elif item.startswith("--project="):
@@ -801,7 +815,7 @@ if __name__ == "__main__":
                 port = int(item)
                 index += 1
             elif item in ("-h", "--help"):
-                print("用法: python frontend/server.py [端口] [--project <MMS 项目目录>]... [--workbench-project <工作台项目目录>] [--preflight-report <报告 JSON>] [--stage2-state <已验收报告的工作目录>]")
+                print("用法: python frontend/server.py [端口] [--tg-study] [--project <MMS 项目目录>]... [--workbench-project <工作台项目目录>] [--preflight-report <报告 JSON>] [--stage2-state <已验收报告的工作目录>]")
                 raise SystemExit(0)
             else:
                 raise SystemExit(f"未知参数：{item}")
@@ -821,6 +835,8 @@ if __name__ == "__main__":
             except WorkbenchError as exc:
                 raise SystemExit(str(exc)) from exc
         print(f"工作台已启动：http://127.0.0.1:{port}", flush=True)
+        if TG_STUDY:
+            print(f"Tg 消融实验：http://127.0.0.1:{port}/tg", flush=True)
         if projects:
             print("MMS 项目视图：" + "；".join(Path(p).name for p in projects), flush=True)
         if WORKBENCH_PROJECT is not None:

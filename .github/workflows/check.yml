@@ -39,8 +39,15 @@ jobs:
         run: python -m unittest tests.test_mms_integration -v
         env:
           WORKBENCH_RUN_CONTRACTS: "1"
+      - name: Check Tg ablations and portable replay on synthetic inputs
+        run: python -m unittest tests.test_tg_study tests.test_tg_report tests.test_tg_http -v
       - name: Check JavaScript syntax
-        run: node --check frontend/app.js
+        run: |
+          node --check frontend/app.js
+          node --check frontend/bench-v5.js
+          node --check frontend/tg.js
+          node --check frontend/tg-canvas.js
+          node --test tests/test_tg_plan.mjs
       - name: Check architecture figure layout
         run: python scripts/_gen_architecture.py --check
       # 文本碰撞审计依赖中文字体渲染，只在字体与开发环境一致的 Windows 上作为门禁。
