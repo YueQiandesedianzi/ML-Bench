@@ -1,0 +1,82 @@
+#compareBody {
+  --teal:#00785f;
+  --line:#e2ebe8;
+  flex:1;min-height:0;min-width:0;
+  display:flex;flex-direction:column;
+  padding:0 clamp(14px,2.7vw,44px) 24px;gap:12px;
+  color:#19342f;
+}
+.lc-choices {
+  display:flex;align-items:center;gap:8px;
+  flex:none;overflow-x:auto;scrollbar-width:thin;padding:2px;
+}
+.lc-choices:empty { display:none }
+.lc-choices label {
+  flex:none;display:flex;align-items:center;gap:7px;
+  padding:8px 12px;border:1px solid #d6e2de;border-radius:10px;
+  background:white;font-size:14px;cursor:pointer;
+}
+.lc-choices input { width:16px;height:16px;margin:0;accent-color:var(--teal);cursor:pointer }
+.lc-choices span { max-width:17em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+.lc-choices label:has(:checked) { color:#025f4d;border-color:#87c5b4;background:#edf9f5 }
+.lc-choices label:hover { border-color:var(--teal) }
+.lc-area {
+  min-width:0;min-height:0;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;
+  border:1px solid #dce7e3;border-radius:16px;background:white;
+}
+.lc-empty { margin:0;padding:72px 20px;text-align:center;color:#526c65 }
+.lc-area table {
+  width:100%;border-collapse:separate;border-spacing:0;
+  text-align:left;font-size:15px;font-variant-numeric:tabular-nums;
+}
+.lc-area :is(th,td) {
+  min-width:244px;max-width:360px;padding:10px 20px;line-height:1.35;
+  border-bottom:1px solid var(--line);border-right:1px solid var(--line);overflow-wrap:anywhere;
+}
+.lc-area tr>:last-child { border-right:0 }
+.lc-area tbody tr:last-child>* { border-bottom:0 }
+.lc-area tr>th:first-child {
+  position:sticky;left:0;z-index:1;min-width:170px;width:170px;
+  font-weight:500;color:#526963;background:#f9fbfa;
+}
+.lc-area thead th { position:sticky;top:0;z-index:2;background:white;padding-block:14px;font-weight:500 }
+.lc-area thead th:first-child { z-index:3;font-size:17px;font-weight:700;color:#17342d }
+.lc-area th small { display:block;margin-top:7px;color:#657970;font-weight:400;font-size:13px }
+.lc-area .lc-base { background:#f0faf6 }
+.lc-meta { display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:#526e66 }
+.lc-meta span,.lc-area .lc-title { white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
+.lc-area button { color:var(--teal);border:none;background:none;padding:0;min-height:0;font:inherit }
+.lc-meta button { flex:none;padding:4px 9px;border-radius:7px;background:#edf7f4;font-weight:600 }
+.lc-meta button:is(:hover,:disabled) { background:var(--teal);opacity:1;color:white }
+.lc-meta button:disabled { cursor:default }
+.lc-area .lc-title {
+  display:block;text-align:left;width:100%;margin:7px 0 10px;
+  font-size:17px;font-weight:650;color:#133830;border-radius:0;
+}
+.lc-area .lc-title::after { content:" ↗";color:var(--teal) }
+.lc-area .lc-title:hover { color:var(--teal);text-decoration:underline }
+.lc-area select {
+  display:block;width:100%;max-width:100%;background:white;color:#19342f;
+  height:34px;font:inherit;font-size:14px;line-height:normal;border:1px solid #d5e1dd;border-radius:8px;
+  padding:3px 8px;cursor:pointer;text-overflow:ellipsis;
+}
+.lc-area select+select { margin-top:6px }
+.lc-area select:disabled { color:#495e59;cursor:default;opacity:1 }
+.lc-area .lc-score td { color:var(--teal);font-size:29px;font-weight:700;letter-spacing:-.6px }
+.lc-area .lc-value td { font-weight:600;font-size:19px }
+.lc-area .lc-delta td { font-weight:600 }
+.lc-area .lc-lower { color:var(--teal) }
+.lc-area .lc-higher,.lc-area .lc-warn { color:#9b5616 }
+.lc-area .lc-section>* { border-top:4px solid #f0f5f2 }
+@media(max-width:700px) {
+  #compareBody { padding:0 10px 12px;gap:8px }
+  .lc-choices label { font-size:13px;padding:8px }
+  .lc-area :is(th,td) { padding:9px 11px;min-width:205px;max-width:240px;font-size:14px }
+  .lc-area tr>th:first-child { min-width:103px;width:103px;font-size:13px }
+  .lc-area .lc-score td { font-size:25px }
+  .lc-area .lc-title { font-size:16px }
+}
+@media(max-height:550px) {
+  .lc-area thead th { position:static }
+  .lc-area thead tr>th:first-child { top:auto }
+}

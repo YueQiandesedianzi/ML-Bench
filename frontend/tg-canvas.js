@@ -84,6 +84,48 @@ const TgCanvas = (() => {
   const editable = key => optional.includes(key);
   const enabled = key => !editable(key)||state.blocks[key];
   const local = /^https?:$/.test(location.protocol) && ['127.0.0.1','localhost'].includes(location.hostname);
+  // frameElement is null for a cross-origin parent. Only the same-origin lab
+  // owns this bridge; a direct V5 visit keeps its original transport and history.
+  const lab = local && window.frameElement && window.parent.MLBenchLab;
+  const defaultModel = p => p.models.includes('gbr')?'gbr':p.models[0];
+  const defaultVariant = p => p.k.some(k=>k!==19)?'M2':p.groups.includes('M1-Test')?'M1-Test':'M2';
+  let branchVersion=0;
+  function newBranch(){
+    branchVersion++;
+    recent.length=past.length=0;
+  }
+  if(lab)window.MLCanvas=Object.freeze({
+    snapshot(){
+      if(!active())throw Error('请先回到 Tg 消融实验，再记录此步骤。');
+      if(working)throw Error('请等待当前训练完成。');
+      const plan=resolve();
+      // No workbook, raw fields, dormant settings or previous runs are serialized.
+      return {source,plan,tab,model:output?model:defaultModel(plan),variant:output?variant:defaultVariant(plan)};
+    },
+    restore(snap,result){
+      if(working)throw Error('训练中，暂不能切换实验。');
+      if(snap&&!['demo','paper'].includes(snap.source))throw Error('实验数据来源无效。');
+      const next=initial(snap?snap.plan:fast,snap?'custom':'fast');
+      const p=next.plan;
+      if(!snap)result=null;
+      if(result&&(result.meta.source!==(snap.source==='paper'?'jin_encoded_121':'synthetic')||
+          result.meta.fits!==TgPlan.budget(p).fits||
+          !result.summary.some(r=>r.model===snap.model&&r.variant===snap.variant))){
+        throw Error('实验结果与当前方案不匹配。');
+      }
+      next.newAblation=!next.blocks.ablation;
+      next.newSeeds=!next.blocks.seeds;
+      newBranch();
+      restore({state:next,focus:next.blocks.ablation?'ablation':'source',source:snap?.source||'demo',book:null});
+      if(result){
+        output=result;model=snap.model;variant=snap.variant;plotMode='';
+        tab=['pairs','results'].includes(snap.tab)?snap.tab:'build';
+        rememberResult(p,output);
+      }
+      if(!active()){view='tg';closed=false}
+      sheet=false;query=filter='';close();paint();
+    }
+  });
   function checkService(){
     if(pending || api) return;
     if(!local){api={enabled:false};return}
@@ -262,7 +304,7 @@ const TgCanvas = (() => {
     const preset=state.preset;
     return `<div class="flex-b rowwrap tgTitle"><div class="flex rowwrap"><h1>Tg 特征消融</h1>
       ${badge(isPaper()?'论文补充表':'模拟数据',isPaper()?'blue':'green')}</div>
-      <div class="flex">${libButton()}${recent.length?btn('tgHistory','最近实验','History','outline tiny',working?'disabled':''):''}<select id="tgPreset" aria-label="实验预设" ${working?'disabled':''}>
+      <div class="flex">${libButton()}${!lab&&recent.length?btn('tgHistory','最近实验','History','outline tiny',working?'disabled':''):''}<select id="tgPreset" aria-label="实验预设" ${working?'disabled':''}>
       ${[['fast','快速对照'],['full','完整实验'],['base','仅全量基线'],['custom','自定义']].map(([k,t])=>
         `<option value="${k}" ${k===preset?'selected':''} ${k==='custom'?'disabled':''}>${t}</option>`).join('')}</select></div></div>`;
   }
@@ -500,6 +542,7 @@ const TgCanvas = (() => {
     $('[data-a=tgImport]').disabled=working;
     $('#tgPreset').value=state.preset;
     for(const button of $$('[data-a=tgTab]'))if(button.dataset.v!=='build')button.disabled=!output;
+    if(lab&&!working)queueMicrotask(()=>lab.changed?.());
     if(!$('#tgBoard'))return;
     for(const el of $$('[data-tg-node]'))$('small',el).textContent=summary(el.dataset.tgNode,p);
     if($('#tgSizes'))$('#tgSizes').innerHTML=!p?'—':p.k.length?p.k.map(k=>`<b>${k+14}</b>`).join(''):'未扫描';
@@ -554,12 +597,13 @@ const TgCanvas = (() => {
   }
   async function load(file){
     if(!file)return;
+    const version=branchVersion;
     try{
       if(file.size>16384)throw Error('实验计划不能超过 16 KB。');
       const data=initial(JSON.parse(await file.text()),'custom');
       data.newAblation=!data.blocks.ablation;
       data.newSeeds=!data.blocks.seeds;
-      if(working||!active())return;
+      if(working||!active()||version!==branchVersion)return;
       modify(()=>{state=data;focus='source'});
       notice('已恢复计划，数据来源保持不变');
     }catch(e){notice(e instanceof SyntaxError?'请导入有效的 JSON 计划':e.message)}
@@ -587,9 +631,10 @@ const TgCanvas = (() => {
         const bytes=new Uint8Array(await book.arrayBuffer());
         payload.workbook=btoa(String.fromCharCode(...bytes));
       }
-      output=await post('run',payload);
-      model=plan.models.includes('gbr')?'gbr':plan.models[0];
-      variant=plan.k.some(k=>k!==19)?'M2':plan.groups.includes('M1-Test')?'M1-Test':'M2';
+      output=lab?await lab.run(payload):await post('run',payload);
+      if(lab)newBranch();
+      model=defaultModel(plan);
+      variant=defaultVariant(plan);
       plotMode='';
       rememberResult(plan,output);
       tab='results';
@@ -606,10 +651,12 @@ const TgCanvas = (() => {
     dialog('Tg 消融实验',`<div class="tgHelp">
       <p>把右侧积木拖到画布，或点击添加。点击节点修改参数，移除后再加回可恢复本次编辑。全量参照 M2 始终保留。</p>
       <p>只支持内置模拟数据和 Lu Jin 等的原版编码表。按基础输入分组，每一折只用训练集筛选特征。实际测试方式须在预测前可知。</p>
-      <p>点击图上的点切换模型和方案。「最近实验」保留本页最近 3 份成功计划和结果，刷新后清空。「复现清单」可下载计划和运行信息。</p>
+      <p>点击图上的点切换模型和方案。「复现清单」可下载计划和运行信息。</p>
+      ${lab?`<p>运行成功后，实验树会记录计划、结果和报告。切换节点前，请保存尚未运行的调整。重新运行论文实验时需再次选择原始工作簿。</p>`
+        :`<p>「最近实验」保留本页最近 3 份成功计划和结果，刷新后清空。</p>
       <p>在完整仓库中运行以下命令。解压版可直接运行 python start.py。</p><pre>python -m pip install -r requirements-tg.txt
 python frontend/server.py 8772 --tg-study</pre>
-      <p>打开 <a href="http://127.0.0.1:8772/bench-v5#tg">本机训练画布</a>。也可打开 <a href="/tg" rel="noopener" target="_blank">独立表单</a>。切换页面前可下载计划，计划不含工作簿或数据来源。</p>
+      <p>打开 <a href="http://127.0.0.1:8772/bench-v5#tg">本机训练画布</a>。也可打开 <a href="/tg" rel="noopener" target="_blank">独立表单</a>。切换页面前可下载计划，计划不含工作簿或数据来源。</p>`}
       <p>表格模型与时序网络使用不同输入。切回实验池或积木组合时，未保存的两份草稿都在本页保留。刷新页面后需重新导入。</p>
       <p>模型种子先在同一次划分内平均，再汇总划分间的均值与标准差。高温区为 Tg &gt; 273.15 K。筛选最优方案后仍需独立测试。</p>
       </div>`,btn('close','知道了','','primary'));

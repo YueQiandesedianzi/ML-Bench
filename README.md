@@ -6,13 +6,81 @@
 
 **[▶ 观看 59 秒操作演示（MP4）](https://github.com/YueQiandesedianzi/ml-workbench-readonly-preview/raw/refs/heads/main/docs/assets/bench-v5-tg.mp4)**　·　[模拟数据 CSV](docs/tutorial/toy-tg.csv)　·　[绘图模板 JSON](docs/tutorial/tg-parity.json)　·　[Lu Jin 等人的 Tg 论文复现实验](docs/tutorial/jin-tg.md)
 
-[快速启动](#快速启动) · [多种子消融](#多种子消融) · [Tg 预测实操](#tg-预测实操) · [组合与微调](#组合与微调) · [导入自己的数据](#导入自己的数据) · [正式建模](#正式建模) · [公开 PU 任务](#公开-pu-任务) · [数据与隐私](#数据与隐私) · [测试与开发](#测试与开发)
+[快速启动](#快速启动) · [实验树与对比](#实验树与对比) · [多种子消融](#多种子消融) · [Tg 预测实操](#tg-预测实操) · [组合与微调](#组合与微调) · [导入自己的数据](#导入自己的数据) · [正式建模](#正式建模) · [公开 PU 任务](#公开-pu-任务) · [数据与隐私](#数据与隐私) · [测试与开发](#测试与开发)
 
-![V5 积木实验室。左侧切换实验池和训练结果，中央组合网络并指定每阶段训练哪些层，右侧选择或新建积木。](docs/assets/bench-v5-canvas.webp)
+![独立安装后的工作台。左侧是实验树、提问与笔记，右侧是用模拟数据跑出的特征消融结果。](docs/assets/lab-work.webp)
 
 ## 快速启动
 
-在仓库根目录运行以下命令。网页案例只用 Python 标准库和浏览器，无需安装 PyTorch。
+**两种安装方式打开同一套工作台**。独立版直接在浏览器使用，插件版在 DeepSeek Harness Web 的主区域使用。都从仓库根目录启动，建议用 Python 3.12 或 3.13。先准备一次 Python 环境。
+
+```sh
+python -m venv .venv
+# macOS / Linux
+source .venv/bin/activate
+# Windows PowerShell 改用 .\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-tg.txt
+```
+
+### 方式一 · 独立安装
+
+```sh
+python lab.py
+```
+
+浏览器会打开 [本机实验工作台](http://127.0.0.1:8772/lab)。首次使用直接点右上角「运行实验」即可，默认使用虚构数据。退出服务用 Ctrl+C。可加 `--no-open` 关闭自动打开浏览器。
+
+### 方式二 · 安装为 DeepSeek Harness 插件
+
+已安装 `dsh` 时，运行 `python lab.py --harness`。没有安装时，可以用 Node.js 24 和 npm 把验证过的版本安装到仓库旁边。
+
+```sh
+npm install --prefix ../mlbench-dsh-runtime --no-save @deepseek-ai/dsh@0.3.0-rc.5
+python lab.py --harness --dsh "../mlbench-dsh-runtime/node_modules/@deepseek-ai/dsh/lib/bin.js"
+```
+
+打开终端给出的 Harness 地址，在左侧点 **ML Bench**。此命令临时加载插件，退出后不改宿主的插件列表。想长期保留入口，按[长期安装步骤](plugins/deepseek-lab/README.md#方式二--长期安装到-web-配置)在插件管理器里添加本仓库的 `plugins/deepseek-lab` 目录，之后用 `python lab.py --allow-harness-frame` 配合 Harness Web 启动。两种方式共用 8772 端口，一次启动一种即可。
+
+![实际安装插件后的 DeepSeek Harness Web。左侧导航选中 ML Bench，主区域仍是同一套实验树和回归画布。](docs/assets/lab-harness.webp)
+
+### 在分支里问 DeepSeek
+
+默认的「本地规则」可离线解读划分、消融和指标。要使用在线问答，在启动 Python 的终端里设置环境变量 `ML_BENCH_API_KEY`，再选择下面一条命令。请用系统的密钥管理工具注入，避免把密钥写进仓库或命令历史。
+
+```sh
+python lab.py --ai deepseek
+python lab.py --harness --ai deepseek
+```
+
+工作台直接调用 [DeepSeek API](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)，默认 `deepseek-flash`，另可加 `--model deepseek-v4-pro`。这会产生 API 用量。工作台独立管理会话，不读取 Harness 的凭据或聊天记录。
+
+每次发送前都要确认。模型会收到本次问题、当前路径最近 12 轮问答（含当时附过的摘要），以及这次主动附上的实验摘要。可先点「附实验摘要」核对指标。笔记、平行方案、工作簿和实验附件不会自动发送。请勿在问题里粘贴敏感内容。模型只能回答问题，训练与删除都由你操作。
+
+## 实验树与对比
+
+桌面默认左侧 **35%** 看分支与对话，右侧 **65%** 搭积木、看结果。拖动分隔条可调宽度，双击复位，点左栏右上角的按钮一键收起。小屏幕可在画布与对话间切换。
+
+1. **保存基线**　运行一次 Tg 实验，成功后树上新增一个节点。提问、写笔记、调整参数都不增加实验节点。
+2. **继续与分叉**　留在当前实验再运行，会在下方增加一步。点回旧实验再点「新建分支」，新方案进入「待运行」。它继承分叉时的上下文，后续讨论各自独立。首次运行沿用草稿名。
+3. **回看与对比**　点「分支总览」查看全部实验。点击卡片恢复当时的计划和指标，无需重训。勾选多个实验进入「横向对比」，逐列切换模型、输入特征和基准，或导出 CSV。对比页的选择不会修改原实验。
+
+![分支总览。三条模型路线继续比较交叉验证折数、划分种子和模型种子。](docs/assets/lab-branches.webp)
+
+**示例**　对 120 条模拟记录、60 组输入使用相同的 3 折分组验证和划分种子 11、29。下图并列比较三种模型使用 33 列输入的结果。若数据、分组、折数、划分种子或计算版本不匹配，表格保留各自分数并标出原因，跳过误差差值。截图里的数字只用于演示。
+
+![横向对比。对齐三种回归模型的误差、划分间波动、输入列数及种子。](docs/assets/lab-compare.webp)
+
+**存放与删除**　默认档案为本机用户目录下的 `.ml-bench/default/lab.sqlite3`，未加密。两种安装方式指向同一目录即可接着工作。另开课题可加 `--workspace ~/ml-bench-projects/trial-02`。只可删除末端实验或尚未运行的草稿。确认框列出专属问答、笔记、实验和文件数量。删除会清除对应记录和库里的报告、SVG、两份 CSV。共享历史、其他分支、导入原件、已下载文件及外部备份不受影响。
+
+当前实验树接入 **Tg 特征消融**。支持内置模拟数据和指定版本的论文补充表。原表不入库，重新训练时需再次选择。切换前请保存未运行的画布改动。其他 V5 画布、普通 CSV 快速验证和正式项目轮次继续使用各自的保存方式。
+
+感谢 [Anionex / TreeAI](https://github.com/Anionex/treeAI)。实验树布局和按祖先路径构建对话上下文改编自 [ChatFlow.tsx](https://github.com/Anionex/treeAI/blob/2d04c4ecd43a9fdc8e5b875ed4ff1e6e14b4ce49/src/components/ChatFlow.tsx)。本仓库保留了 [MIT 许可证与版权声明](docs/licenses/TreeAI-MIT.txt)。
+
+## 只使用原有 V5 画布
+
+![V5 积木实验室。中央组合网络，右侧选择或新建积木。](docs/assets/bench-v5-canvas.webp)
+
+想按视频练习数据预览、快速验证或网络组合，可以独立启动原有单页。这里只需要 Python 标准库和浏览器。
 
 ```sh
 python frontend/server.py 8771
@@ -73,7 +141,7 @@ Lu Jin 等人在聚氨酯弹性体 Tg 预测中比较了结构、配方、工艺
 
 ## 多种子消融
 
-**只改输入列，比较相同验证样本上的误差。** 在 V5 的「积木组合 → 实验积木」或「实验池」里，把第一块实验积木拖到画布上。画布切换为 Tg 表格回归，保留原来未导出的网络和回归草稿。也可以从左侧「消融实验」直接打开快速对照。训练需要在本机单独启用。建议在 Python 3.12 或 3.13 的新虚拟环境中运行。
+**只改输入列，比较相同验证样本上的误差。** 在 V5 的「积木组合 → 实验积木」或「实验池」里，把第一块实验积木拖到画布上。画布切换为 Tg 表格回归，保留原来未导出的网络和回归草稿。也可以从左侧「消融实验」直接打开快速对照。使用上方实验树时已启用训练。仅单独启动原 V5 单页时，需要手动启用训练。建议在 Python 3.12 或 3.13 的新虚拟环境中运行。
 
 ```sh
 python -m pip install -r requirements-tg.txt
@@ -92,7 +160,7 @@ python frontend/server.py 8772 --tg-study
 | 多随机种子 | 分别设置划分与树模型种子，所有方案共享相同验证折 | 两组种子各使用第一项 |
 
 3. **如何对比**　在「实验结果」中切换「特征数量」和「分组与删列」。点击图上的点，或用 Tab 聚焦后按回车，即可切换模型和方案，查看对应的 RMSE、R²、MAE。在「同折对照」中查看每次划分、实际输入和各模型种子的分数。
-4. **如何回看**　「最近实验」在当前标签页保留最近 3 份不同的成功计划及结果。改参数后撤销，或从列表打开同一轮，可直接恢复，无需重新训练。刷新或关闭页面会清空记录，请提前下载报告、SVG 或 CSV。
+4. **如何回看**　实验树会持久保存每次成功的运行。单独启动 V5 时，「最近实验」在当前标签页保留最近 3 份不同的成功计划及结果。改参数后撤销，或从列表打开同一轮，可直接恢复，无需重新训练。刷新或关闭页面会清空记录，请提前下载报告、SVG 或 CSV。
 5. **如何复跑**　「复现清单」导出 `experiment.json`，包含实验计划和运行元数据。顶部保存按钮导出可重新导入的 `plan.json`，不含数据来源或原始表。代码按钮导出锁定数据来源的 Python 代码包，含依赖、训练程序和复核步骤，不含工作簿、逐行预测或权重。
 
 Tg 表格积木和时序网络使用不同的输入，不能直接串接。切换画布不会把模拟回归分数或网络权重带入消融实验。关闭页面或刷新前请先导出计划。
@@ -236,7 +304,9 @@ python -m workbench.pu_viscosity diagnose-andrade --project <项目目录> --sou
 
 </details>
 
-## DeepSeek Harness
+## 旧版 DeepSeek Harness 项目回放插件
+
+以下是专门用于项目预检和回放的旧插件。要用带分支对话的工作台，请看[新插件安装](#快速启动)。
 
 通过 DSH 插件管理安装 `@local/ml-workbench-readonly`。先在独立网页完成公开数据验收，再将 DSH 配置指向同一份报告和状态目录。
 
@@ -305,6 +375,15 @@ python -m workbench report.build --project PROJECT --protocol PROTOCOL_ID --out 
 模型包包含模型、特征定义、合成示例 CSV、预测脚本和哈希清单。上例用合成输入检查数值型回归输出，正式预测时按特征清单提供数据。黏度网页的复现 ZIP 还附有该案例的算法、划分记录和回放命令。
 
 ## 测试与开发
+
+实验树测试全程使用临时目录、模拟数据和模拟模型响应。最后一项需要安装 Playwright 和 Chromium，也可通过 `CHROME_PATH` 指向现有浏览器。
+
+```sh
+python -m unittest tests.test_lab_http tests.test_lab_store -v
+python plugins/deepseek-lab/test_launch.py
+node --test tests/test_lab_tree.mjs plugins/deepseek-lab/client.test.mjs
+python scripts/check_lab.py
+```
 
 消融画布的组合测试可运行 `node --test tests/test_tg_plan.mjs`。安装实验依赖、Playwright 和 Chromium 后，运行 `python scripts/check_tg_canvas.py` 可用虚构数据自动检查拖放、训练、导出和移动端。
 

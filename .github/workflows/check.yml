@@ -41,6 +41,13 @@ jobs:
           WORKBENCH_RUN_CONTRACTS: "1"
       - name: Check Tg ablations and portable replay on synthetic inputs
         run: python -m unittest tests.test_tg_study tests.test_tg_report tests.test_tg_http -v
+      - name: Check experiment trees, local API and Harness adapter
+        run: |
+          python -m unittest tests.test_lab_http tests.test_lab_store -v
+          python plugins/deepseek-lab/test_launch.py
+          node --check frontend/lab.js
+          node --check frontend/lab-compare.js
+          node --test tests/test_lab_tree.mjs plugins/deepseek-lab/client.test.mjs
       - name: Check JavaScript syntax
         run: |
           node --check frontend/app.js
