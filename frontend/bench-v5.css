@@ -1356,3 +1356,10 @@ body.p5dragging{user-select:none}
  .p5phase small{grid-column:1}
 }
 
+
+#nav .tgLink{text-decoration:none}
+@media(max-width:760px){
+ #nav:has(.tgLink){grid-template-columns:repeat(6,minmax(0,1fr));overflow-x:auto}
+ #nav .tgLink{white-space:normal;text-align:center;font-size:min(3.55vw,14px);line-height:1.1}
+ body:not(.deepMode) #nav:has(.tgLink){grid-template-columns:repeat(7,minmax(52px,1fr))}
+}

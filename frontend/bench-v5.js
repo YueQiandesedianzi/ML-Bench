@@ -42,7 +42,7 @@ const label=k=>mod[k][0], tile=(k,w=21)=>mark(mod[k][1],mod[k][2],w);
 const metrics=[['rmse','RMSE'],['mae','MAE'],['r2','R²']], metricLabel=k=>metrics.find(([key])=>key===k)[1];
 const modes=[['map','积木画布','Workflow'],['guide','分步搭建','ListChecks'],['compare','并排对比','Columns2']];
 const scopes=[['oof','折外验证'],['dev','开发验证']];
-const modeHash={'#guide':'guide','#compare':'compare','#map':'map'};
+const modeHash={'#tg':'tg','#guide':'guide','#compare':'compare','#map':'map'};
 const scopeName=k=>k==='oof'?'折外验证':'开发验证',unit=k=>k==='r2'?'':'MPa';
 const splitSizes={get oof(){return DB.oof.y.length},get dev(){return DB.dev.y.length}};
 const initial=()=>[{id:1,m:'ridge',p:'base',parent:0},{id:2,m:'rf',p:'base',parent:1}];
@@ -71,16 +71,20 @@ function verdict(k=metric,r=result(),b=base()){
 }
 const trend=(d)=>d.state===0?'持平':d.state>0?'改善':'变差';
 function quickMast(){
+ if(view==='tg')return TgCanvas.mast();
  if(view==='deep')return dlMast();
  $('#mast').innerHTML=`<div class="brand flex"><div class="symbol mid">${ic('Blocks',25,2)}</div><span class="name">ML Bench</span><button class="project flex" data-a="demoData" title="查看当前训练集">PU 拉伸强度${badge('模拟数据')}</button></div>
  ${seg('view',modes,view,'views','切换原型')}
  <div class="endactions flex">${ib('undo','Undo2','撤销上一步（Ctrl + Z）',undos.length?'':'disabled')}
  ${view==='guide'&&step===3&&draft?badge('模拟试跑','green','FlaskConical'):draft?btn('run',busy?'正在读取':'试跑分支',busy?'LoaderCircle':'Play','primary',busy?'disabled':''):result()?btn('branch','新建分支','GitBranchPlus','primary'):btn('choose','选择积木','Plus','primary')}</div>`;
 }
+// Keep the pool, network and Tg drafts alive in the same V5 workspace.
+const tgEntry=()=>`<button class="navbtn tgLink" data-a="tgOpen" aria-label="消融实验" title="在画布中搭建 Tg 消融实验">${ic('ChartSpline',23)}<span>消融实验</span></button>`;
 function nav(){
  const navItem=(a,n,t,cls='')=>`<button data-a="${a}" class="navbtn ${cls}" aria-label="${t}" title="${t}">${ic(n,23)}<span>${t}</span></button>`;
+ if(view==='tg')return TgCanvas.nav(navItem);
  if(view==='deep')return dlNav(navItem);
- $('#nav').innerHTML=navItem('home','LayoutGrid','实验池','active')+navItem('deep','Network','深度学习')+navItem('data','Database','数据预览')+navItem('history','History','轮次记录')+navItem('analysis','ChartNoAxesCombined','评估详情')+navItem('export','FileDown','导出')+`<div class="grow"></div>`+navItem('design','BookOpen','设计说明')+navItem('reset','RotateCcw','重置示例')+navItem('library','Boxes','积木库','mobileOnly');
+ $('#nav').innerHTML=navItem('home','LayoutGrid','实验池','active')+navItem('deep','Network','深度学习')+navItem('data','Database','数据预览')+tgEntry()+navItem('history','History','轮次记录')+navItem('analysis','ChartNoAxesCombined','评估详情')+navItem('export','FileDown','导出')+`<div class="grow"></div>`+navItem('design','BookOpen','设计说明')+navItem('reset','RotateCcw','重置示例')+navItem('library','Boxes','积木库','mobileOnly');
 }
 function brick(k,inGuide=false){
  if(k==='split')return `<button class="brick splitBrick" data-a="pick" data-v="split" draggable="false" aria-label="数据划分，点击或拖入画布配置" title="点击或拖入画布配置数据划分">${tile(k,20)}<span>数据划分</span><span class="handle">${ic('GripVertical',18)}</span></button>`;
@@ -88,7 +92,7 @@ function brick(k,inGuide=false){
  return `<button class="brick${on?' on':''}${hold?' blocked':''}" data-a="pick" data-v="${k}" draggable="false" aria-label="${label(k)}${hold?'，基准在用':on?'，已选中':'，替换'+slotName(f)}" aria-pressed="${!!on}" title="${hold?'基准轮正在使用此模块':mod[k][3]+' · '+(on?'查看已选模块':'点击替换'+slotName(f))}">${tile(k,20)}<span>${label(k)}</span>${hold?'<span class="small">基准</span>':on?'<span class="tagmark">'+ic('Check',18,2.3)+'</span>':inGuide?'<span class="handle">'+ic('Plus',18)+'</span>':'<span class="handle">'+ic('GripVertical',18)+'</span>'}</button>`;
 }
 function refreshBlocks(){
- const parent=$('#blocks'); if(!parent) return;if(view==='deep')return dlShelfRows();
+ const parent=$('#blocks'); if(!parent) return;if(view==='tg')return TgCanvas.rows();if(view==='deep')return dlShelfRows();
  const q=query.trim().toLowerCase();let total=0;
  const categories=[['s','数据',['split']],['m','常用回归',models.slice(0,6)],['more','更多回归',models.slice(6)],['p','预处理',extraList().filter(x=>!['pca','quant','norm','select'].includes(x))],['adv','变换与筛选',['pca','quant','norm','select']]];
  parent.innerHTML=categories.map(([k,title,names])=>{
@@ -101,6 +105,8 @@ function refreshBlocks(){
   <div class="blockset" ${hide?'hidden':''}>${matched.map(n=>brick(n)).join('')}</div></div>`;
  }).join('');
  if(filter&&!q)parent.insertAdjacentHTML('afterbegin',`<div class="filterhead flex-b">${badge('仅看'+slotName(filter),'green')}<button class="link" data-a="clearFilter">显示全部</button></div>`);
+ const studies=(!filter||q)&&TgCanvas.group(q);
+ if(studies){total++;const split=$('.splitBrick',parent);if(split)split.insertAdjacentHTML('afterend',studies);else parent.insertAdjacentHTML('beforeend',studies)}
  if(q){const dl=dlMatches(q);if(dl.length){total+=dl.length;parent.insertAdjacentHTML('beforeend','<div class="group"><div class="grouphead">深度学习</div><div class="blockset">'+dl.map(dlBrick).join('')+'</div></div>')}}
  if(!total)parent.innerHTML=`<div class="empty">${ic('Search',32)}<span>没有匹配的积木</span>${btn('clearFilter','清空搜索','','outline tiny')}</div>`;
 }
@@ -109,6 +115,7 @@ function shelf(){
  $('#work').classList.toggle('closed',closed&&!small());
  lib.classList.toggle('open',sheet&&small());
  $('#scrim').hidden=!sheet||!small();lib.inert=!!(small()&&!sheet);
+ if(view==='tg')return TgCanvas.shelf(lib,old);
  if(view==='deep')return dlShelf(lib,old);
  lib.innerHTML=`<div class="libhead"><div class="flex-b"><h2 class="flex">${ic('Boxes',22)}积木库</h2>${ib('hideLib',small()?'X':'PanelRightClose','收起积木库')}</div>
  <label class="field">${ic('Search',18)}<input type="search" id="search" placeholder="搜索积木" aria-label="搜索积木" autocomplete="off"><kbd>/</kbd></label></div>
@@ -267,8 +274,10 @@ function comparison(){
 }
 function paint(opts={}){
  document.body.classList.add('ready');
+ document.body.classList.toggle('tgMode',view==='tg');
  const center=$('#center'),scroll=opts.keep?($('.scrollview')?.scrollTop||0):0;
  document.body.classList.toggle('deepMode',view==='deep');document.body.classList.toggle('flowMode',p5active());quickMast();nav();shelf();center.dataset.view=view;
+ if(view==='tg'){TgCanvas.center(center,scroll);return}
  if(view==='deep'){center.innerHTML=dlContent();$('.scrollview').scrollTop=scroll;return}
  center.innerHTML=view==='map'?canvas():view==='guide'?guide():comparison();
  if(view==='map')connect();else $('.scrollview').scrollTop=scroll;
@@ -292,6 +301,7 @@ function setBase(id){
  snapshot();baseId=id;selectedId=0;draft=null;slot='m';step=2;filter=query='';folded=new Set(['more','adv']);
 }
 function pick(k){
+ if(k.startsWith('tg-'))return TgCanvas.pick(k.slice(3));
  if(k.startsWith('net-'))return dlSelect(k.slice(4));
  if(k==='split')return splitPanel();
  if(models.slice(6).includes(k))folded.delete('more');if(extras.slice(3).includes(k))folded.delete('adv');
@@ -493,6 +503,7 @@ function selectFrom(id){
 function dispatch(a,v,el){
  if(busy)return;
  if(a!=='undo')$('#toast').classList.remove('show');
+ if(a.startsWith('tg'))return TgCanvas.action(a,v);
  if(dlAction(a,v,el)||explorerAction(a,v)||figureActions3(a,v))return;
  switch(a){
  case 'view':switchView(v);break;
@@ -1852,7 +1863,7 @@ function dlMast(){
 }
 function dlNav(item){
  if(p5active())return p5nav(item);
- $('#nav').innerHTML=item('dlBack','LayoutGrid','实验池')+item('deep','Blocks','积木组合')+item('data','Database','数据预览')+item('dlTry','Play','本地验证')+item('dlHelp','BookOpen','使用说明')+'<div class="grow"></div>'+item('dlImport','FileUp','导入配置','dlDesktop')+item('library','Boxes','积木库','mobileOnly');
+ $('#nav').innerHTML=item('dlBack','LayoutGrid','实验池')+item('deep','Blocks','积木组合')+item('data','Database','数据预览')+tgEntry()+item('dlTry','Play','本地验证')+item('dlHelp','BookOpen','使用说明')+'<div class="grow"></div>'+item('dlImport','FileUp','导入配置','dlDesktop')+item('library','Boxes','积木库','mobileOnly');
 }
 const dlMatches=q=>Object.keys(DL).filter(k=>['深度学习','神经网络',k,...DL[k].slice(0,4),dlTypes[DL[k][2]],k==='mlp'?'lmp 多层感知机':k==='cnn1d'?'一维卷积':k==='cnn2d'?'二维卷积':k==='lstm'?'长短期记忆':k==='cnn_lstm'?'cnn-lstm':''].join(' ').toLowerCase().includes(q.toLowerCase()));
 function dlBrick(k){
@@ -2008,7 +2019,7 @@ async function dlGet(which){
 function dlAction(a,v,el){
  if(p5action(a,v))return true;
  switch(a){
- case 'deep':if(view!=='deep')dlOldView=view;dlPage='setup';dlSelect(dlModel);break;
+ case 'deep':if(view!=='deep'&&view!=='tg')dlOldView=view;dlPage='setup';dlSelect(dlModel);break;
  case 'dlBack':sheet=false;query=filter='';view=dlOldView;paint();break;
  case 'dlGroup':dlSet=dlSet===v?'':v;dlShelfRows();$('#blocks').scrollTop=0;break;
  case 'dlLog':case 'dlArch':case 'dlView':
@@ -2218,7 +2229,7 @@ function p5mast(){
 }
 function p5tabs(){return seg('dlView',[['flow','积木组合','Blocks'],['setup','单模型','Network'],['logs','试算记录','ChartLine']],dlPage,'views','深度学习视图')}
 function p5nav(item){
- $('#nav').innerHTML=item('dlBack','LayoutGrid','实验池')+item('deep','Blocks','积木组合','active')+item('p5results','ChartLine','训练结果')+item('p5load','FileUp','导入方案')+item('p5help','BookOpen','使用说明')+'<div class="grow"></div>'+item('p5reset','RotateCcw','重置示例','dlDesktop')+item('library','Boxes','积木库','mobileOnly')+'<input type="file" hidden id="p5file" accept=".json,application/json">';
+ $('#nav').innerHTML=item('dlBack','LayoutGrid','实验池')+item('deep','Blocks','积木组合','active')+item('p5results','ChartLine','训练结果')+tgEntry()+item('p5load','FileUp','导入方案')+item('p5help','BookOpen','使用说明')+'<div class="grow"></div>'+item('p5reset','RotateCcw','重置示例','dlDesktop')+item('library','Boxes','积木库','mobileOnly')+'<input type="file" hidden id="p5file" accept=".json,application/json">';
 }
 const p5built=Object.keys(P5OPS).filter(k=>!['head','custom'].includes(k));
 const p5get=key=>key[0]==='@'?p5.cards[+key.slice(1)]:{name:P5OPS[key][0],blocks:[{kind:key,width:p5param({kind:key})?8:0}]};
@@ -2230,19 +2241,20 @@ function p5brick(k){
 function p5shelf(lib,old){
  lib.innerHTML=`<div class="libhead"><div class="flex-b"><h2 class="flex">${ic('Boxes',22)}积木库</h2>${ib('hideLib',small()?'X':'PanelRightClose','收起积木库')}</div>
  <label class="field">${ic('Search',18)}<input type="search" id="search" placeholder="搜索积木" aria-label="搜索积木" autocomplete="off"><kbd>/</kbd></label>
- ${seg('p5tab',[['base','基础积木'],['saved','我的积木 '+p5.cards.length]],p5.tab,'p5lib','积木来源')}</div>
+ ${seg('p5tab',[['base','基础'],['study','实验积木'],['saved','我的 '+p5.cards.length]],p5.tab,'p5lib','积木来源')}</div>
  <div id="blocks"></div><div class="p5foot">${btn('p5new','新建积木','Plus','primary')}</div>`;
  $('#search').value=query;p5rows();$('#blocks').scrollTop=old;
 }
 function p5rows(){
  const q=query.trim().toLowerCase(),saved=p5.cards.map((_,i)=>'@'+i);
+ if(!q&&p5.tab==='study'){$('#blocks').innerHTML=TgCanvas.group('');return}
  const rows=[['我的积木',saved],['可在本地训练',p5built.filter(kind=>p5web({kind}))],['Python 模板',p5built.filter(kind=>!p5web({kind}))]];
  const html=rows.map(([t,keys],g)=>{
   if(!q&&(g===0)!==(p5.tab==='saved'))return '';
   const filtered=keys.filter(k=>{const a=p5get(k);return [a.name,k,...a.blocks.flatMap(b=>[b.kind,b.op,...P5OPS[b.kind].slice(0,2)])].join(' ').toLowerCase().includes(q)});
   return filtered.length?`<section class="p5list"><h3>${t}</h3>${filtered.map(p5brick).join('')}</section>`:'';
  }).join('');
- $('#blocks').innerHTML=html||`<div class="empty">${ic('Boxes',35)}${q?'没有匹配的积木':"还没有保存积木"}${q?btn('clearFilter','清空搜索','','outline tiny'):btn('p5save','保存选中组合','Save','outline tiny')}</div>`;
+ $('#blocks').innerHTML=(html+(q?TgCanvas.group(q):''))||`<div class="empty">${ic('Boxes',35)}${q?'没有匹配的积木':"还没有保存积木"}${q?btn('clearFilter','清空搜索','','outline tiny'):btn('p5save','保存选中组合','Save','outline tiny')}</div>`;
 }
 function p5piece(b,i,dims){
  const head=b.kind==='head',meta=P5OPS[b.kind],title=p5label(p5.r.blocks,b);
@@ -2547,7 +2559,7 @@ function p5results(){
 
 function p5action(a,v){
  if(a==='deep'){
-  if(view!=='deep')dlOldView=view;
+  if(view!=='deep'&&view!=='tg')dlOldView=view;
   view='deep';dlPage='flow';filter=query='';sheet=false;close();paint();return true;
  }
  if(!a.startsWith('p5'))return false;
@@ -2661,7 +2673,7 @@ function p5init(){
   if(!p5active()||modal.open)return;
   if(e.key==='Escape'&&down)clear();
   if(e.target.matches('input,select,textarea')){
-   if(e.target.id==='search'&&e.key==='Enter')$('.p5item')?.click();return;
+   if(e.target.id==='search'&&e.key==='Enter'&&!$('#blocks .brick'))$('.p5item')?.click();return;
   }
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();p5action('p5undo')}
  });
@@ -2684,7 +2696,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){if(sheet)dispatch('hideLib');else if(query||filter)dispatch('clearFilter');else if(e.target.matches('input'))e.target.blur();return}
  if(e.target.matches('input,textarea,select')){if(e.key==='Enter'&&e.target.id==='search'){const found=$('#blocks .brick:not(.blocked)');if(found)found.click()}return}
  if(e.key==='/'&&!e.ctrlKey&&!e.metaKey){e.preventDefault();openShelf('',true)}
- if(view!=='deep'&&(e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}
+ if(view!=='deep'&&(e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();view==='tg'?TgCanvas.action('tgUndo'):undo()}
  if(e.key==='0'&&view==='map'&&!e.metaKey&&!e.ctrlKey)dispatch('fit');
 });
 
@@ -2715,8 +2727,9 @@ document.addEventListener('pointermove',e=>{
    const el=press.el;dragId=el.dataset.v;const f=fieldOf(dragId);
    ghost=el.cloneNode(true);ghost.classList.add('ghost');ghost.setAttribute('aria-hidden','true');
    ghost.style.width=el.offsetWidth+'px';ghost.removeAttribute('data-a');document.body.append(ghost);el.classList.add('dragging');
-   $('#center').dataset.drop=dragId.startsWith('net-')?'松开以设计 '+DL[dragId.slice(4)][0]:f==='s'?'松开以配置数据划分':'松开以替换'+slotName(f)+' · '+label(dragId);
-   const target=dragId.startsWith('net-')?null:f==='s'?$('#split'):f==='p'?$('#prepB')||$('#common'):$('#nodeB');
+   const study=dragId.startsWith('tg-');
+   $('#center').dataset.drop=study?'松开以添加 '+TgCanvas.name(dragId.slice(3)):dragId.startsWith('net-')?'松开以设计 '+DL[dragId.slice(4)][0]:f==='s'?'松开以配置数据划分':'松开以替换'+slotName(f)+' · '+label(dragId);
+   const target=study?$('[data-tg-node="'+dragId.slice(3)+'"]'):dragId.startsWith('net-')?null:f==='s'?$('#split'):f==='p'?$('#prepB')||$('#common'):$('#nodeB');
    if(target)target.classList.add('dropTarget');document.body.classList.add('dropping');
  }
  ghost.style.left=(e.clientX+16)+'px';ghost.style.top=(e.clientY+10)+'px';

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tg 消融实验 · ML Bench</title>
+<link rel="stylesheet" href="/tg.css"><script defer src="/tg.js"></script>
+</head><body>
+<header><div class="bar wrap"><strong class="brand"><svg width="33" height="33" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#007660"/><path d="M8 8h8v8H8zm12 0h8v8h-8zM8 20h8v8H8zm12 4h8m-4-4v8" stroke="white" stroke-width="2.1" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>ML Bench</strong><span class="trail">/　Tg 消融实验</span>
+<div class="actions"><button id="load">导入计划</button><input type="file" id="planFile" accept=".json" hidden>
+<button id="save">保存计划</button><button id="zip">导出代码包</button></div></div></header>
+<main class="wrap">
+<section class="panel" id="offline" hidden><h1>启用本机消融实验</h1><p>当前工作台仅供浏览。请在仓库根目录安装实验依赖，然后在新端口启动服务。</p>
+<pre>python -m pip install -r requirements-tg.txt
+python frontend/server.py 8772 --tg-study</pre>
+<a href="http://127.0.0.1:8772/tg">打开本机消融实验 →</a></section>
+<div id="message" role="status" aria-live="polite">正在读取本机配置…</div>
+<div id="app" hidden>
+<div class="heading"><div><h1>哪些特征有助于预测 Tg？</h1>
+<p id="origin"></p></div><div class="actions"><label for="preset">预设</label><select id="preset"><option value="fast">快速对照</option><option value="full">完整实验</option><option value="custom" disabled>自定义</option></select>
+<button id="run" class="primary">运行实验</button></div></div>
+<div class="layout">
+<aside class="stack settings">
+<div class="panel"><h2><span>1</span>数据与划分</h2>
+<label class="label" for="source">数据来源</label>
+<select id="source"><option value="demo">模拟数据 · 120 条</option><option value="paper">论文补充表 · 121 条</option></select>
+<div id="pick" hidden><label class="label" for="workbook">原版 XLSX · 仅在本机处理</label>
+<input id="workbook" type="file" accept=".xlsx"><p id="fileState" class="sub"></p></div>
+<p class="sub">固定 22 列基础输入分组。同组记录一起留出，所有方案共用同一批折。</p>
+<label class="label" for="folds">分组交叉验证</label><select id="folds"></select>
+<label class="label" for="splitSeeds">划分种子</label><input type="text" id="splitSeeds" inputmode="text">
+</div>
+<div class="panel"><h2><span>2</span>回归模型</h2>
+<div id="models" class="list"></div>
+<label class="label" for="modelSeeds">模型种子</label><input type="text" id="modelSeeds" inputmode="text">
+<p class="sub">每个种子单独训练。岭回归求解确定，每折仅拟合一次。</p></div>
+</aside>
+<div class="stack center">
+<div class="panel hero">
+<div class="bar"><h2 id="chartTitle">实验计划</h2><span id="badge" class="badge">待运行</span></div>
+<div id="before"><div class="cards" id="counts"></div><p class="sub" id="formula"></p>
+<h3>本轮对照</h3><div id="preview"></div>
+<p class="note">先选数据和模型，再调整特征。运行后可查看配对差值与每一折入选的描述符。</p></div>
+<div id="during" hidden><div class="loading"></div><h3>按固定划分训练并核对折外预测</h3><p id="elapsed" class="sub"></p></div>
+<div hidden id="after">
+<div class="cards" id="metrics"></div>
+<div class="scroll"><img id="plot" alt="所选模型在不同特征方案下的折外 RMSE 和划分间波动"></div>
+<div class="actions wrapButtons" id="downloads"></div>
+</div></div>
+<div id="comparison" class="panel" hidden>
+<div class="bar"><h2>同折对照</h2><select id="algorithm" aria-label="查看模型"></select></div>
+<p class="sub">点方案名查看每次划分。Δ 为当前 RMSE 减去参照，负值表示改善。</p>
+<div class="scroll"><table><thead><tr><th>输入方案</th><th>列</th><th>RMSE / K</th><th>R²</th><th>参照</th><th>Δ / K</th></tr></thead><tbody id="table"></tbody></table></div>
+<div id="detail" class="note"></div></div>
+<details class="panel"><summary>计算方式与使用边界</summary>
+<p>目标为 Tg，单位 K。高温区为 Tg &gt; 273.15 K。先合并一整次划分的折外预测计算指标，再对同划分下的模型种子取均值。误差条显示不同划分均值的样本标准差。</p>
+<p>结构描述符按各训练折内的单变量 F 值排序。所有输入均来自预筛后的编码表。测试方式仅在预测前已知时使用。按基础输入分组无法完全隔离文献或材料家族。</p>
+<p>本页比较预设方案。若要依据这些结果选择列数或模型，应增加嵌套验证或独立测试。原表训练不纳入 9 条补样，也不使用加权。</p>
+<p id="versions"></p><a href="https://doi.org/10.1016/j.cej.2026.181677" rel="noopener noreferrer" target="_blank">Lu Jin 等 · 论文和补充材料 ↗</a>
+</details></div>
+<aside class="stack features">
+<div class="panel"><h2><span>3</span>特征工程</h2>
+<label class="check"><input type="checkbox" id="cross">新增 CHS × R 对照</label>
+<p class="sub">全量 33 列上加入乘积项，单独比较。</p>
+</div>
+<div class="panel"><h2><span>4</span>消融方案</h2>
+<label class="label" for="ks">保留前 k 个结构描述符</label><input type="text" id="ks">
+<p class="sub">固定配方、工艺、测试方式共 14 列。k 取 0–19，留空可关闭扫描。</p>
+<div class="chips" id="widths"></div>
+<hr><h3>特征组</h3><div class="list" id="groups"></div>
+<hr><details><summary id="dropTitle">逐列删除</summary>
+<p class="sub">每勾选一列，单独生成一个 32 列方案。以 M2 为参照，不带派生项。</p>
+<div id="drops" class="list"></div></details>
+</div></aside>
+</div>
+</div>
+</main></body></html>
