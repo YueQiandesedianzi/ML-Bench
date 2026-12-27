@@ -319,8 +319,13 @@ function runDraft(){
  const b=base(),r=draft;
  if((r.m===b.m)===(r.p===b.p)||r.parent!==b.id||!DB.scores[keyOf(r)])return notice('请选择一项与基准不同的积木');
  snapshot();busy=true;paint({keep:true});
- setTimeout(()=>{
+ setTimeout(async()=>{
  const existing=rounds.find(x=>x.parent===baseId&&keyOf(x)===keyOf(r));
+ if(window.LabTables){
+  // Only promote the candidate after the lab has persisted the replay.
+  try{await window.LabTables.replay(r,existing)}
+  catch(e){busy=false;undos.pop();paint({keep:true});notice(e.message);return}
+ }
  if(!existing)rounds.push({...r,id:rounds.length+1});
  selectedId=existing?existing.id:rounds.length;draft=null;busy=false;
  if(view==='guide')view='compare';step=2;sheet=false;filter=query='';zoom=1;dx=dy=0;paint();
@@ -1275,7 +1280,9 @@ function explorerAction(a,v){
  case 'next3':d.page++;break;
  case 'localModel':d.model=v;d.outputs=null;d.warn='';break;
  case 'localCV':d.cv=v;d.outputs=null;d.warn='';break;
- case 'quickRun':try{d.outputs=localRun(d);d.warn=''}catch(e){d.warn=e.message;d.outputs=null}break;
+ case 'quickRun':
+  if(window.LabTables){window.LabTables.validate(d);return true}
+  try{d.outputs=localRun(d);d.warn=''}catch(e){d.warn=e.message;d.outputs=null}break;
  case 'quickPlot':{
   if(!d.outputs)return true;
   try{d.comparison=pairedQuick3(d);d.warn=''}
@@ -1297,6 +1304,7 @@ function explorerAction(a,v){
 }
 async function fileChanged3(el){
  const file=el.files?.[0];if(!file)return;
+ if(window.LabTables)return window.LabTables.importFile(el,file);
  const id=++importSeq;warnData('正在本地读取…');
  try{
   const input=await readData3(file);
@@ -2046,11 +2054,12 @@ function dlChange(el){
  if(el.id==='dlFile'){
   const file=el.files[0];if(!file)return true;
   el.value='';if(file.size>65536){notice('网络配置不应超过 64 KB。');return true}
+  const endImport=window.LabNetwork?.loading();
   file.text().then(src=>{
    if(!el.isConnected)return;
    let data;try{data=JSON.parse(src.replace(/^\uFEFF/,''))}catch{throw Error('不是有效的 JSON 文件。')}
    const c=dlValidate(data);dlSaved[c.model]=c;dlPage='setup';dlSelect(c.model);notice('已载入 '+DL[c.model][0]+' 的设计方案');
-  }).catch(e=>notice(e.message));return true;
+  }).catch(e=>notice(e.message)).finally(endImport);return true;
  }
  if(!el.dataset.net)return false;
  const k=el.dataset.net,c={...dlNow()};
@@ -2300,7 +2309,7 @@ function p5plan(){
   <td><strong class="p5count ${!s.train.length?'bad':''}">${valid?count.toLocaleString('en-US'):'待核对'}</strong></td></tr>`;
  };
  return `<section class="p5card p5plan"><div class="p5ph flex-b rowwrap"><h2>训练阶段</h2><div class="flex">
- <button class="link" data-a="p5start" title="权重起点">${ic('Database',16)}${start?'已载入权重':'随机初始化'} ${ic('ChevronDown',15)}</button>
+ <button class="link" data-a="p5start" title="权重起点">${ic('Database',16)}${start?.missing?'需重选权重':start?'已载入权重':'随机初始化'} ${ic('ChevronDown',15)}</button>
  ${btn('p5stage','添加阶段','Plus','outline tiny','data-v="new" '+(r.stages.length===6?'disabled':''))}</div></div>
  <div class="p5grid"><table><thead><tr><th>阶段</th><th>数据与轮数</th>${cols.map(b=>`<th><span title="${p5esc(p5name(b))}">${p5esc(clip3(p5label(cols,b),11))}</span></th>`).join('')}<th>训练参数量</th></tr></thead>
  <tbody>${r.stages.map(mr).join('')}</tbody></table></div>
@@ -2449,6 +2458,7 @@ function p5help(){
 }
 
 function p5export(){
+ if(p5.start?.missing)return p5start();
  const row=(v,title,sub,icon)=>p5row('p5get',v,title,sub,icon);
  p5dlg('导出组合方案',`<div class="dlDownloads">
  ${row('recipe','组合方案 JSON','积木、连接、训练计划'+(p5.start?'与浏览器起始权重':'')+'，可重新导入','Blocks')}
@@ -2478,6 +2488,7 @@ function p5fromWeights(raw){
 }
 async function p5load(el){
  const f=el.files[0];if(!f)return;el.value='';
+ const endImport=window.LabNetwork?.loading();
  try{
   p5check(f.size<=2000000,'请导入小于 2 MB 的 JSON。');
   let x;try{x=JSON.parse((await f.text()).replace(/^\uFEFF/,''))}catch{throw Error('无法读取 JSON，请检查文件。')}
@@ -2494,25 +2505,45 @@ async function p5load(el){
    p5check(merged.length<=60,'卡片总数超出 60 张，本次未导入。');
    p5.cards=merged;p5.tab='saved';query='';sheet=small();closed=false;const local=p5persist();paint();notice(local?'已合并卡片库，重复项已跳过':'仅本页可用，请在离开前导出。');return;
   }
-  if(x?.schema==='MLBench.Weights/1')return p5fromWeights(x);
+  if(x?.schema==='MLBench.Weights/1'){
+   if(window.LabNetwork){
+    const start=p5weightCheck(x,p5.r);
+    const key=await window.LabNetwork.register(start.checkpoint,p5.r);
+    if(!el.isConnected)return;
+    if(p5.start?.missing){
+     p5check(key===p5.start.fingerprint,'与当前草稿的权重不一致，请重选原件。');
+     return p5commit(p5.r,p5.sel,'已恢复草稿的起始权重',{warm:start});
+    }
+   }
+   return p5fromWeights(x);
+  }
   const r=p5recipe(x),start=x.initial?p5weightCheck(x.initial,r):null;
+  if(start && window.LabNetwork)await window.LabNetwork.register(start.checkpoint,r);
+  if(!el.isConnected)return;
   p5commit(r,0,'已导入组合方案',{warm:start});
- }catch(e){p5error(e)}
+ }catch(e){p5error(e)}finally{endImport?.()}
 }
 function p5start(){
  p5dlg('选择起始权重',`<div class="dlDownloads">
  ${p5row('p5cold','','随机初始化','用方案种子 '+p5.r.seed+' 重新开始，保留当前阶段','Dices')}
  ${p5row('p5load','','载入本地权重','相同结构的阶段 JSON，自动衔接后续阶段','FileUp','blue')}
  ${p5.result?p5row('p5results','','使用本次训练的权重','选择任意已完成阶段作为下一次训练起点','History','orange'):''}
- </div><p>当前起点为${p5.start?'「'+p5esc(p5.start.name)+'」的权重':'随机初始化'}。导入末阶段权重时，会提供两步目标数据微调计划，运行前可编辑。</p>`);
+ </div><p>${p5.start?.missing?'此草稿使用外部权重。请重新载入原权重，或明确选择随机初始化。':'当前起点为'+(p5.start?'「'+p5esc(p5.start.name)+'」的权重':'随机初始化')+'。导入末阶段权重时，会提供两步目标数据微调计划，运行前可编辑。'}</p>`);
 }
 function p5run(){
+ if(p5.start?.missing)return p5start();
+ if(window.LabNetwork?.busy())return notice('请等待网络操作完成。');
  const {r,start}=p5,problem=p5problem(r,true);
  if(problem)return p5dlg('训练前检查',note('请先核对',problem,'TriangleAlert'));
  if(p5.worker)return;
  const cfg={...r,checkpoint:start?.checkpoint||null};
- p5dlg('正在训练',`<div class="p5progress"><div></div></div><p>${r.stages.length} 个阶段 · 浏览器内模拟序列 · 不上传数据</p>`,btn('close','取消训练','','outline'));
- const done=data=>{
+ p5dlg('正在训练',`<div class="p5progress"><div></div></div><p>${r.stages.length} 个阶段 · 浏览器内模拟序列 · ${window.LabNetwork?'阶段结果与权重保存在本机':'不上传数据'}</p>`,btn('close','取消训练','','outline'));
+ const done=async data=>{
+  if(window.LabNetwork){
+   dialog('正在归档','<p>训练已完成，正在本机保存阶段结果与权重。</p>');
+   try{await window.LabNetwork.record(data)}
+   catch(e){return p5dlg('实验归档失败',note('请检查本机服务',p5esc(e.message),'TriangleAlert'))}
+  }
   p5.result=data;p5.view=data.stages.length-1;paint({keep:true});p5results();
  };
  const fail=msg=>p5dlg('训练未完成',note('本次没有写入结果',p5esc(msg),'TriangleAlert'));

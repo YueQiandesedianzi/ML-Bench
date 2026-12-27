@@ -43,11 +43,21 @@ jobs:
         run: python -m unittest tests.test_tg_study tests.test_tg_report tests.test_tg_http -v
       - name: Check experiment trees, local API and Harness adapter
         run: |
-          python -m unittest tests.test_lab_http tests.test_lab_store -v
+          python -m unittest tests.test_lab_http tests.test_lab_store tests.test_lab_network tests.test_lab_tables -v
           python plugins/deepseek-lab/test_launch.py
           node --check frontend/lab.js
           node --check frontend/lab-compare.js
+          node --check frontend/lab-bridge.js
+          node --check frontend/lab-tables.js
+          node --check frontend/lab-network.js
           node --test tests/test_lab_tree.mjs plugins/deepseek-lab/client.test.mjs
+      - name: Exercise the complete lab in Chrome with synthetic data
+        if: runner.os == 'Linux'
+        run: |
+          python -m pip install playwright==1.62.0
+          export CHROME_PATH="$(command -v google-chrome-stable || command -v google-chrome)"
+          python scripts/check_lab.py
+          python scripts/check_lab_canvases.py
       - name: Check JavaScript syntax
         run: |
           node --check frontend/app.js

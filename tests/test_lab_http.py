@@ -101,6 +101,35 @@ class LabHttpTests(TestCase):
         self.assertFalse(tg_http.RUNNING.locked())
         self.assertEqual(len(self.post("tree")["nodes"]), 1)
 
+    def test_browser_record_boundary_and_summary_scope(self):
+        plan = dict(profile="60-5", digest="a"*64, cv="3", group=-1, target=2, chosen=[0, 1],
+                    types=["number"]*3, x=0, y=1, focus=1, method="pearson")
+        snap = dict(canvas="quick", source="import", model="ridge", variant="oof", tab="try", plan=plan)
+        output = dict(rmse=1.25, mae=1.0, r2=0.5, samples=9, groups=9)
+        body = dict(op="record", id="root", snapshot=snap, output=output)
+        payload = json.dumps(body).encode()
+        endpoint = "/api/lab/record"
+        self.request("POST", endpoint, 403, payload, {**self.headers, "Origin": lab.DSH})
+        self.request("POST", "/api/lab", 422, payload, self.headers)
+        for change in (dict(op="chat"), dict(snapshot=self.snapshot),
+                       dict(output=dict(output, pred=[1])), dict(output=dict(output, rmse=float("nan")))):
+            self.request("POST", endpoint, 422, json.dumps(body | change).encode(), self.headers)
+        self.assertEqual(len(self.post("tree")["nodes"]), 1)
+        saved = json.loads(self.request("POST", endpoint, 200, payload, self.headers)[0])
+        run = saved["id"]
+        switched = dict(snap, tab="fields", plan=dict(plan, focus=0))
+        brief = self.post("brief", run, snapshot=switched)["brief"]
+        self.assertIn("1.2500", brief)
+        self.assertNotIn(plan["digest"], brief)
+        for other in (self.snapshot, dict(snap, model="knn"), dict(snap, plan=dict(plan, chosen=[1])),
+                      dict(snap, plan=dict(plan, digest="b"*64))):
+            self.assertNotIn("RMSE", self.post("brief", run, snapshot=other)["brief"])
+        self.app.complete = mock.Mock(return_value="收到")
+        self.post("chat", run, snapshot=switched, attach=True, brief=brief, confirm=True, question="这组指标如何？")
+        messages = self.app.complete.call_args.args[0]
+        self.assertIn(brief, messages[-1]["content"])
+        self.assertNotIn(plan["digest"], str(messages))
+
     def test_remote_confirmation_scope_and_rechecked_brief(self):
         complete = self.app.complete = mock.Mock(return_value="收到")
         self.app.provider = "mock"

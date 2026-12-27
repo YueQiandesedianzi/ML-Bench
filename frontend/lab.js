@@ -20,7 +20,18 @@
   const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const kind={root:'起点',chat:'对话',run:'实验',branch:'分支',note:'笔记'};
   const symbol={root:'tree',chat:'chat',run:'run',branch:'fork',note:'pencil'};
-  const marker=n=>`<span class="marker ${n.kind}">${icon(symbol[n.kind])}</span>`;
+  const canvasNames={tg:'Tg 消融',regression:'回归预计算',quick:'快速验证',network:'组合训练',architecture:'单模型设计'};
+  const canvas=n=>n.snapshot?.canvas||'tg';
+  const score=n=>row(n).rmse.toFixed(canvas(n)==='network'?4:2)+
+    (canvas(n)==='tg'?' K':n.meta?.unit?' '+esc(n.meta.unit):'');
+  const metrics=(n,detail=false)=>{
+    const r=row(n),parts=[`RMSE <b>${score(n)}</b>`];
+    if(Number.isFinite(r.r2))parts.push(`R² <b>${r.r2.toFixed(3)}</b>`);
+    if(detail&&Number.isFinite(r.mae))parts.push(`MAE <b>${r.mae.toFixed(canvas(n)==='network'?4:2)}</b>`);
+    if(canvas(n)==='network'&&!detail) return parts[0]+' · 末阶段';
+    return parts.join(' · ');
+  };
+  const marker=n=>`<span class="marker ${n.kind} ${canvas(n)}" title="${n.kind==='run'?canvasNames[canvas(n)]:kind[n.kind]}">${icon(symbol[n.kind])}</span>`;
   const row=n=>n.summary?.find(r=>r.model===n.snapshot.model&&r.variant===n.snapshot.variant);
   const stamp=n=>new Date(n.created).toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
   const frame=$('#canvas'),mobile=matchMedia('(max-width: 800px)');
@@ -41,7 +52,7 @@
     toastTimer=setTimeout(()=>$('#toast').hidden=true,4200);
   }
   async function api(op,fields={}){
-    const res=await fetch('/api/lab',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','X-ML-Bench':token},
+    const res=await fetch(op==='record'?'/api/lab/record':'/api/lab',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','X-ML-Bench':token},
       body:JSON.stringify({op,id:current,...fields})});
     const reply=await res.json();
     if(!res.ok)throw Error(reply.error||'本机工作台请求失败');
@@ -49,13 +60,14 @@
   }
   function lock(value){
     busy=value;
-    for(const s of ['#send','#fork','#refresh','#mode','#attach'])$(s).disabled=value;
+    for(const s of ['#send','#fork','#refresh','#mode','#attach','#canvasPicker'])$(s).disabled=value;
     $('#work').setAttribute('aria-busy',String(value));
     $('#send').innerHTML=value?'处理中…':icon('send')+(mode==='note'?'记录':'提问');
     frame.inert=value;
   }
   async function guarded(fn){
     if(busy||!ready){toast('请等待当前操作完成');return}
+    if(apiCanvas()?.busy?.()){toast('当前画布正在导入或训练，请稍候');return}
     lock(true);
     try{await fn()}catch(e){toast(e.message)}finally{lock(false)}
   }
@@ -84,6 +96,18 @@
     attached=response.brief;$('#brief').hidden=false;$('#brief').textContent=attached;
     $('#attach').innerHTML=icon('minus')+'移除摘要';$('#attach').setAttribute('aria-pressed','true');
   }
+  const prompts={
+    检查划分:'这套划分怎样避免数据泄漏？',设计消融:'如何比较不同特征数量的效果？',
+    解读结果:'如何解读本次误差和划分间的稳定性？',检查冻结:'如何检查各个阶段的冻结和微调？',
+    设计对照:'下一组对照实验该固定哪些条件？',检查输入:'这套网络的输入需要满足什么条件？',
+    选择模型:'怎样判断这套模型适不适合当前任务？',检查特征:'这组输入特征有哪些泄漏风险？'
+  };
+  function ideas(name){
+    const labels={tg:['检查划分','设计消融','解读结果'],quick:['检查划分','检查特征','解读结果'],
+      regression:['检查划分','设计对照','解读结果'],network:['检查冻结','设计对照','解读结果'],
+      architecture:['检查输入','选择模型','设计对照']};
+    $('#ideas').innerHTML=labels[name].map(t=>`<button data-idea="${t}">${t}</button>`).join('');
+  }
   function composer(){
     const note=mode==='note';
     $('#mode').setAttribute('aria-pressed',String(note));
@@ -92,7 +116,7 @@
     $('#scope').textContent=note?'只保存在本分支，不发送给模型':data.remote?
       `仅沿当前路径 · 最多 ${data.turns} 轮 · 发送前确认`:'本地规则 · 仅解析当前实验，不联网';
     $('#question').placeholder=note?'记录此步的观察与判断…':'沿当前分支提问…';
-    $('#ideas').innerHTML=['检查划分','设计消融','解读结果'].map(t=>`<button data-idea="${t}">${t}</button>`).join('');
+    ideas($('#canvasPicker').value);
     if(!busy)lock(false);
   }
   function renderTree(){
@@ -104,7 +128,7 @@
       rows.push(`<div class="treeItem ${n.id===chosen?'chosen':path.has(n.id)?'ancestor':''}" style="--level:${Math.min(depth,10)}" title="${esc(n.title)}">
         <button class="caret" data-fold="${n.id}" ${show?'':'disabled'} aria-label="${short?'展开':'折叠'}子节点">${show?icon(short?'right':'down'):''}</button>
         <button class="open" data-node="${n.id}" aria-current="${n.id===chosen}">${marker(n)}
-        <span>${depth>10?'… ':''}${esc(n.title)}</span>${metric?`<b>${metric.rmse.toFixed(2)} K</b>`:`<small>${short&&show?show+' 步':kind[n.kind]}</small>`}</button></div>`);
+        <span>${depth>10?'… ':''}${esc(n.title)}</span>${metric?`<b>${score(n)}</b>`:`<small>${short&&show?show+' 步':kind[n.kind]}</small>`}</button></div>`);
     }
     if(pending.size){
       rows.push('<div class="draftHeading">待运行</div>');
@@ -125,7 +149,7 @@
     const content=currentPath().slice(1).filter(n=>n.kind!=='branch').map(item=>{
       const reply=item.kind==='chat',metric=row(item);
       const message=reply?`<p class="ask">${esc(item.question)}</p><div class="answer"><b>${esc(item.provider)}</b><p>${esc(item.answer)}</p></div>`:
-        metric?`<div class="runBrief"><strong>${esc(item.title)}</strong><div>RMSE <b>${metric.rmse.toFixed(2)} K</b> · R² <b>${metric.r2.toFixed(3)}</b> · MAE <b>${metric.mae.toFixed(2)} K</b></div></div>`:
+        metric?`<div class="runBrief"><span class="source">${canvasNames[canvas(item)]}${canvas(item)==='network'?' · 末阶段':''}</span><strong>${esc(item.title)}</strong><div>${metrics(item,true)}</div></div>`:
         `<p class="note">${esc(item.question||item.title)}</p>`;
       return `<article>${message}<footer>${kind[item.kind]} · ${stamp(item)} ${metric?`<button data-fork="${item.id}" title="从这次实验新建分支">${icon('fork')} 从此分支</button>`:''}</footer></article>`;
     }).join('');
@@ -155,7 +179,7 @@
     if(!map.has(id))throw Error('请刷新分支列表');
     const unit=anchors.get(id);
     const response=await api('open',{id:unit.kind==='run'?unit.id:unit.tip});
-    apiCanvas().restore(response.snapshot,response.result);
+    apiCanvas().restore(response.snapshot,response.result,response.ancestor);
     drafts.set(current,$('#question').value);
     current=unit.tip;
     $('#question').value=drafts.get(current)||'';
@@ -173,7 +197,9 @@
     if(!title)return;
     const snapshot=isHere?snap():n.snapshot;
     const result=await api('branch',{id:origin,title,snapshot});
-    await reload(result.id);await openNode(result.id);
+    await reload(result.id);
+    if(!isHere)await openNode(result.id);
+    else if(mobile.matches)collapse(true);
   }
   async function rename(id){
     const title=await dialog('重命名方案',`<input aria-label="节点名称" required maxlength="80" value="${esc(map.get(id).title)}">`,'保存');
@@ -206,19 +232,35 @@
       $('#question').value='';await reload(result.id);
     }finally{writing=false;$('#question').readOnly=false}
   }
-  // A run is appended only after validation, scoring and storage have all succeeded.
+  // Keep the selected parent stable through validation, training and storage.
+  async function saveRun(op, fields){
+    if(busy||!ready)throw Error('请先完成当前操作。');
+    lock(true);
+    try{
+      const saved=await api(op,fields);
+      await reload(saved.id);
+      return saved.result;
+    }finally{lock(false)}
+  }
   window.MLBenchLab=Object.freeze({
-    changed(){if(attached)resetBrief()},
-    async run(payload){
-      if(busy||!ready)throw Error('请先完成当前操作。');
-      lock(true);
-      try{
-        const saved=await api('run',{payload});
-        await reload(saved.id);
-        return saved.result;
-      }finally{lock(false)}
-    }
+    changed(name){
+      if(attached)resetBrief();
+      if(name&&canvasNames[name]&&$('#canvasPicker').value!==name){
+        $('#canvasPicker').value=name;ideas(name);
+      }
+    },
+    run:payload=>saveRun('run',{payload}),
+    record:(snapshot,output)=>saveRun('record',{snapshot,output})
   });
+  $('#canvasPicker').onchange=async e=>{
+    const picker=e.target;
+    await guarded(()=>{
+      apiCanvas().select(picker.value);
+      resetBrief();ideas(picker.value);view('work');
+      if(mobile.matches)collapse(true);
+    });
+    picker.value=apiCanvas().current();
+  };
 
   function focusMap(n){
     const {x,y}=geo.coords.get(n.id),space=$('#mapSpace'),size=$('#mapSize');
@@ -254,9 +296,9 @@
       const metric=row(n);
       cards.push(`<div class="nodeBox ${n.id===chosen?'selected':''}" data-box="${n.id}" style="left:${x}px;top:${y}px;width:${width}px;height:${height}px">
         <button class="mapNode" data-node="${n.id}" title="打开 ${esc(n.title)}">
-          <span>${marker(n)} ${kind[n.kind]} · ${String(n.number).padStart(2,'0')}</span>
+          <span>${marker(n)} ${metric?canvasNames[canvas(n)]:kind[n.kind]} · ${String(n.number).padStart(2,'0')}</span>
           <strong class="ellipsis">${esc(n.title)}</strong>
-          <span>${metric?`RMSE <b>${metric.rmse.toFixed(2)} K</b> · R² ${metric.r2.toFixed(3)}`:n.id===chosen?'当前节点':n.children.length+' 个后续步骤'}</span>
+          <span>${metric?metrics(n):n.id===chosen?'当前节点':n.children.length+' 个后续步骤'}</span>
         </button>
         ${metric?`<label class="pick"><input type="checkbox" data-pick="${n.id}" ${selection.has(n.id)?'checked':''}>对比</label>`:''}
       </div>`);
@@ -348,9 +390,9 @@
   };
   $('#toCompare').onclick=()=>view('compare');
   $('#help').onclick=()=>dialog('使用实验树',`
-    <p>每次成功运行 Tg 实验才增加一个节点。对话和笔记留在当前分支。点旧节点恢复当时的配置，选择「新建分支」可并行尝试另一套方案。</p>
-    <p>「分支总览」显示完整路线。勾选运行节点，在「横向对比」中切换模型与特征数量。</p>
-    <p>只能删除没有后续实验或草稿的末端方案。切换会替换未记录的修改，其他 V5 实验不纳入此树。重新训练论文数据时要重新选择原表。</p>
+    <p>左上角切换画布。成功运行消融、回归试跑、快速验证或组合训练才增加节点。预计算结果单独标记。对话和笔记留在当前分支。点旧节点恢复当时的配置，选择「新建分支」可并行尝试另一套方案。</p>
+    <p>「分支总览」显示完整路线。勾选运行节点，在「横向对比」中查看各画布的指标。只有相同画布、数据和验证条件才计算差值。</p>
+    <p>只能删除没有后续实验或草稿的末端方案。切换分支前请保存未运行的改动。自有表格仅归档匿名摘要，重跑需重选原表。单模型设计可存为草稿，示例记录不会新增实验。</p>
     <p>拖动分隔条调整比例，双击回到 35%。小屏幕用左栏按钮切换。</p>
     <p>${data?.remote?'DeepSeek 只在确认后接收问题、勾选的摘要和本路径最近 12 轮对话。':'当前为本地规则模式。用 --ai deepseek 并配置 ML_BENCH_API_KEY 可启用在线问答。'}</p>`,'知道了');
   document.addEventListener('click',event=>{
@@ -364,8 +406,7 @@
     else if(d.delete)guarded(()=>remove(d.delete));
     else if(d.fork)guarded(()=>branch(d.fork));
     else if(d.idea&&!writing){
-      $('#question').value={检查划分:'这套划分怎样避免数据泄漏？',设计消融:'如何比较不同特征数量的效果？',
-        解读结果:'如何解读本次误差和划分间的稳定性？'}[d.idea];
+      $('#question').value=prompts[d.idea];
       $('#question').focus();
     }
   });
@@ -373,7 +414,7 @@
   split(35);collapse(mobile.matches);lock(true);
   frame.addEventListener('load',async()=>{
     try{
-      if(!apiCanvas())throw Error('未连接到 V5 画布，请刷新页面');
+      if(!apiCanvas()?.select)throw Error('未连接到 V5 画布，请刷新页面');
       await reload(current);ready=true;lock(false);
     }catch(e){toast(e.message)}
   },{once:true});

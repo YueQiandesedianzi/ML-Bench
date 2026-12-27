@@ -135,3 +135,15 @@ dialog input{width:100%;margin-top:8px;border:1px solid #c4d6d0}dialog footer{ju
 .draftRow small{max-width:40%;margin-left:auto}
 .draftRow.chosen{background:var(--tint);color:var(--deep)}
 .impact{flex-wrap:wrap}
+
+#canvasPicker{border:1px solid #d8e6e1;border-radius:9px;background:#f5f9f7;color:var(--deep);font-size:14px;font-weight:600;min-height:34px;padding:5px 9px;cursor:pointer}
+#canvasPicker:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+#canvasPicker:disabled{cursor:wait}
+.marker.run.network{background:#eeeaff;color:#6548b1}
+.marker.run.quick{background:#e8f1ff;color:#235da8}
+.marker.run.regression{background:#fff1dc;color:#aa6311}
+.runBrief .source{color:var(--muted);font-size:13px;display:block;margin-bottom:3px}
+#ideas button{white-space:normal}
+@media(min-width:801px) and (max-width:940px){.wordmark{display:none}}
+@media(max-width:540px){.wordmark{display:none}.brand{gap:5px}#canvasPicker{padding:4px 6px;font-size:13px}}
+@media(max-width:375px){#top #provider{display:none}}

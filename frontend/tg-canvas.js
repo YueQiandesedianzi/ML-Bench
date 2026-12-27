@@ -95,6 +95,12 @@ const TgCanvas = (() => {
     recent.length=past.length=0;
   }
   if(lab)window.MLCanvas=Object.freeze({
+    busy:()=>working,
+    reset(){
+      newBranch();
+      visited=false;plotMode='';
+      restore({state:initial(fast,'fast'),focus:'ablation',source:'demo',book:null});
+    },
     snapshot(){
       if(!active())throw Error('请先回到 Tg 消融实验，再记录此步骤。');
       if(working)throw Error('请等待当前训练完成。');

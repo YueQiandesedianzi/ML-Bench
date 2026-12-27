@@ -41,7 +41,7 @@ python lab.py --harness --dsh "../mlbench-dsh-runtime/node_modules/@deepseek-ai/
 
 打开终端给出的 Harness 地址，在左侧点 **ML Bench**。此命令临时加载插件，退出后不改宿主的插件列表。想长期保留入口，按[长期安装步骤](plugins/deepseek-lab/README.md#方式二--长期安装到-web-配置)在插件管理器里添加本仓库的 `plugins/deepseek-lab` 目录，之后用 `python lab.py --allow-harness-frame` 配合 Harness Web 启动。两种方式共用 8772 端口，一次启动一种即可。
 
-![实际安装插件后的 DeepSeek Harness Web。左侧导航选中 ML Bench，主区域仍是同一套实验树和回归画布。](docs/assets/lab-harness.webp)
+![实际安装插件后的 DeepSeek Harness Web。左侧导航选中 ML Bench，主区域显示实验树与组合网络的分阶段训练结果。](docs/assets/lab-harness.webp)
 
 ### 在分支里问 DeepSeek
 
@@ -60,19 +60,31 @@ python lab.py --harness --ai deepseek
 
 桌面默认左侧 **35%** 看分支与对话，右侧 **65%** 搭积木、看结果。拖动分隔条可调宽度，双击复位，点左栏右上角的按钮一键收起。小屏幕可在画布与对话间切换。
 
-1. **保存基线**　运行一次 Tg 实验，成功后树上新增一个节点。提问、写笔记、调整参数都不增加实验节点。
-2. **继续与分叉**　留在当前实验再运行，会在下方增加一步。点回旧实验再点「新建分支」，新方案进入「待运行」。它继承分叉时的上下文，后续讨论各自独立。首次运行沿用草稿名。
-3. **回看与对比**　点「分支总览」查看全部实验。点击卡片恢复当时的计划和指标，无需重训。勾选多个实验进入「横向对比」，逐列切换模型、输入特征和基准，或导出 CSV。对比页的选择不会修改原实验。
+在左上角切换画布，五个入口共用一棵实验树。只有成功运行才会留下实验节点。普通问答与笔记留在所在分支，浏览示例、调整参数和取消训练都不会增加实验次数。
 
-![分支总览。三条模型路线继续比较交叉验证折数、划分种子和模型种子。](docs/assets/lab-branches.webp)
+| 画布 | 何时留节点 | 回到节点后可以做什么 |
+| --- | --- | --- |
+| Tg 消融 | 完成多种子特征消融 | 查看各特征组、模型和种子的指标，下载报告与图表 |
+| 数据与验证 | 对示例或导入的 CSV、TSV、XLSX 完成快速验证 | 回看配置和指标，核对原表后可再次验证 |
+| 积木组合 | 浏览器完成分阶段训练 | 查看冻结状态、各阶段指标和权重，选一个阶段继续训练 |
+| 回归试跑 | 执行内置方案的预计算回放 | 查看当时的方案和预计算结果，表中会标明来源 |
+| 单模型设计 | 设计可通过「新建分支」留作草稿 | 恢复结构和参数，固定试算示例不计为新实验 |
 
-**示例**　对 120 条模拟记录、60 组输入使用相同的 3 折分组验证和划分种子 11、29。下图并列比较三种模型使用 33 列输入的结果。若数据、分组、折数、划分种子或计算版本不匹配，表格保留各自分数并标出原因，跳过误差差值。截图里的数字只用于演示。
+**试一次平行对比**
 
-![横向对比。对齐三种回归模型的误差、划分间波动、输入列数及种子。](docs/assets/lab-compare.webp)
+1. 从「数据与验证」进入示例数据，用岭回归做一次快速验证。
+2. 选中刚才的节点，点「新建分支」，改用 MLP，保持目标列和划分不变，再运行。也可以切换到另一种画布继续实验。新分支继承分叉时的上下文，后续对话各自独立。
+3. 打开「分支总览」，点击卡片恢复配置与结果。勾选两次验证，在「横向对比」中切换基准或导出 CSV。对比页的选择不会修改原实验。
 
-**存放与删除**　默认档案为本机用户目录下的 `.ml-bench/default/lab.sqlite3`，未加密。两种安装方式指向同一目录即可接着工作。另开课题可加 `--workspace ~/ml-bench-projects/trial-02`。只可删除末端实验或尚未运行的草稿。确认框列出专属问答、笔记、实验和文件数量。删除会清除对应记录和库里的报告、SVG、两份 CSV。共享历史、其他分支、导入原件、已下载文件及外部备份不受影响。
+![分支总览。模拟数据上的 Tg 消融、组合网络续训、回归试跑和表格验证共用同一棵树。](docs/assets/lab-branches.webp)
 
-当前实验树接入 **Tg 特征消融**。支持内置模拟数据和指定版本的论文补充表。原表不入库，重新训练时需再次选择。切换前请保存未运行的画布改动。其他 V5 画布、普通 CSV 快速验证和正式项目轮次继续使用各自的保存方式。
+跨画布可并排查看，但不同单位、任务或验证条件下的误差不宜直接相减。下图中 Tg 目标使用 K，表格目标使用 MPa，组合网络输出无量纲。条件不匹配时，表格保留原值并提示原因。截图中的数据均为模拟示例。
+
+![横向对比。六次运行的来源、误差、输入和划分条件，不可直接对比的列不计算差值。](docs/assets/lab-compare.webp)
+
+**存放与删除**　默认档案为本机用户目录下的 `.ml-bench/default/lab.sqlite3`，未加密。两种安装方式指向同一目录即可接着工作。另开课题可加 `--workspace ~/ml-bench-projects/trial-02`。只可删除末端实验或尚未运行的草稿。确认框列出专属问答、笔记、实验和文件数量。删除只清理该节点的记录与库内附件，保留共享历史、其他分支、导入原件和已下载文件。
+
+**恢复限制**　导入表格的快速验证只保存列位置、配置、文件指纹和汇总指标。原表、文件名、原始列名和逐行预测不写入实验档案。再次验证时须选择内容一致的原表。Tg 论文补充表也需在重新训练前选择。外部导入的起始权重若无法从祖先实验恢复，需重新选择匹配的权重。切换节点前可用「新建分支」保留当前配置。正式项目的建模轮次仍独立管理。
 
 感谢 [Anionex / TreeAI](https://github.com/Anionex/treeAI)。实验树布局和按祖先路径构建对话上下文改编自 [ChatFlow.tsx](https://github.com/Anionex/treeAI/blob/2d04c4ecd43a9fdc8e5b875ed4ff1e6e14b4ce49/src/components/ChatFlow.tsx)。本仓库保留了 [MIT 许可证与版权声明](docs/licenses/TreeAI-MIT.txt)。
 
@@ -376,14 +388,17 @@ python -m workbench report.build --project PROJECT --protocol PROTOCOL_ID --out 
 
 ## 测试与开发
 
-实验树测试全程使用临时目录、模拟数据和模拟模型响应。最后一项需要安装 Playwright 和 Chromium，也可通过 `CHROME_PATH` 指向现有浏览器。
+实验树测试全程使用临时目录、模拟数据和模拟模型响应。最后两项需要安装 Playwright 和 Chromium，也可通过 `CHROME_PATH` 指向现有浏览器。
 
 ```sh
-python -m unittest tests.test_lab_http tests.test_lab_store -v
+python -m unittest tests.test_lab_http tests.test_lab_store tests.test_lab_network tests.test_lab_tables -v
 python plugins/deepseek-lab/test_launch.py
 node --test tests/test_lab_tree.mjs plugins/deepseek-lab/client.test.mjs
 python scripts/check_lab.py
+python scripts/check_lab_canvases.py
 ```
+
+为最后一条命令加上 `--captures ../lab-screenshots` 可保留五个画布、分支总览、横向对比和删除确认的浏览器截图。
 
 消融画布的组合测试可运行 `node --test tests/test_tg_plan.mjs`。安装实验依赖、Playwright 和 Chromium 后，运行 `python scripts/check_tg_canvas.py` 可用虚构数据自动检查拖放、训练、导出和移动端。
 
