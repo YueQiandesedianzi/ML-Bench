@@ -13,6 +13,8 @@ python3 -I scripts/privacy_check.py
 
 数据、图片、示例、压缩包和未知格式默认要求复核。对确实可公开的变更，先人工核实来源、像素、元数据、压缩包全部成员和训练数据来源，再用以下命令计算暂存内容的 SHA-256。仅更新 .privacy-approved.json 中对应路径的散列，再由另一人复核。不要批量更新白名单。ZIP 仅接受已复核的文本包。
 
+演示视频只接受 `docs/assets/bench-v5-tg.mp4` 的已复核版本。更换视频前，逐段核对画面、音轨和元数据，并重新审核文件散列。检查脚本只核对路径、文件头和 SHA-256，无法判断画面内容。
+
 ```sh
 git show :path/to/reviewed-file | sha256sum
 ```

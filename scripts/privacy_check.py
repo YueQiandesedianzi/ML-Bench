@@ -51,6 +51,10 @@ def scan(name,b,approved,inside=False):
                     and sum(i.file_size for i in files)<8_000_000 and not z.comment
                     and all(not i.comment and not i.flag_bits & 1 and
                             scan(i.filename,z.read(i),approved,True) for i in files))
+    if p.suffix.lower()==".mp4":
+        # Only the reviewed, hash-pinned tutorial may be stored as a video.
+        return (not inside and name=="docs/assets/bench-v5-tg.mp4"
+                and b[4:12]==b"ftypisom")
     if p.suffix.lower() in {".webp",".png"} and not inside:
         return True  # Only exact reviewed hashes reached this branch.
     if inside and p.suffix.lower() not in text | {".json"} and p.name not in plain:

@@ -1,0 +1,18 @@
+{
+  "schema": "MLBench.Figure/1",
+  "kind": "parity",
+  "theme": "talk",
+  "palette": "ocean",
+  "size": "large",
+  "grid": true,
+  "reference": true,
+  "title": "模拟 Tg 预测 · 分组五折",
+  "s": "oof",
+  "k": "rmse",
+  "font": "sans",
+  "point": 4,
+  "weight": 4,
+  "xLabel": "模拟值 (K)",
+  "yLabel": "预测值 (K)",
+  "colors": null
+}
