@@ -1,10 +1,10 @@
-# ML Bench · 机器学习建模工作台
+# ML-Bench · 机器学习建模工作台
 
 用积木搭建模型，从一张表开始检查数据、比较算法、导出图表。做迁移学习时，可以逐层冻结权重，从任一训练阶段继续。
 
 **跟着做一次 Tg 预测**　预测材料的玻璃化转变温度（Tg）时，加入测试方式能否降低误差？用同一批配方做两轮验证，只改变两列输入。
 
-**[▶ 观看 59 秒操作演示（MP4）](https://github.com/YueQiandesedianzi/ml-workbench-readonly-preview/raw/refs/heads/main/docs/assets/bench-v5-tg.mp4)**　·　[模拟数据 CSV](docs/tutorial/toy-tg.csv)　·　[绘图模板 JSON](docs/tutorial/tg-parity.json)　·　[Lu Jin 等人的 Tg 论文复现实验](docs/tutorial/jin-tg.md)
+**[▶ 观看 59 秒操作演示（MP4）](https://github.com/YueQiandesedianzi/ML-Bench/raw/refs/heads/main/docs/assets/bench-v5-tg.mp4)**　·　[模拟数据 CSV](docs/tutorial/toy-tg.csv)　·　[绘图模板 JSON](docs/tutorial/tg-parity.json)　·　[Lu Jin 等人的 Tg 论文复现实验](docs/tutorial/jin-tg.md)
 
 [快速启动](#快速启动) · [实验树与对比](#实验树与对比) · [多种子消融](#多种子消融) · [Tg 预测实操](#tg-预测实操) · [组合与微调](#组合与微调) · [导入自己的数据](#导入自己的数据) · [正式建模](#正式建模) · [公开 PU 任务](#公开-pu-任务) · [数据与隐私](#数据与隐私) · [测试与开发](#测试与开发)
 
@@ -12,7 +12,28 @@
 
 ## 快速启动
 
-**两种安装方式打开同一套工作台**。独立版直接在浏览器使用，插件版在 DeepSeek Harness Web 的主区域使用。都从仓库根目录启动，建议用 Python 3.12 或 3.13。先准备一次 Python 环境。
+**两种安装方式打开同一套工作台**。独立版直接在浏览器使用，插件版在 DeepSeek Harness Web 的主区域使用。建议使用 Python 3.12 或 3.13。
+
+**首次安装**，先克隆仓库并进入项目目录。
+
+```sh
+git clone https://github.com/YueQiandesedianzi/ML-Bench.git
+cd ML-Bench
+```
+
+<details>
+<summary>已有旧版仓库？更新远程地址即可，无需重新克隆</summary>
+
+在原项目目录下执行以下命令。若使用自己的 fork，请保留自己的 origin 地址。
+
+```sh
+git remote set-url origin https://github.com/YueQiandesedianzi/ML-Bench.git
+git remote -v
+```
+
+</details>
+
+**准备 Python 环境**。两种启动方式都在仓库根目录执行以下命令。
 
 ```sh
 python -m venv .venv

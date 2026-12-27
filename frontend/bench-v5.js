@@ -439,7 +439,7 @@ function exportPred(s){
  download('ML_Bench_'+profile+'_R'+baseId+'_R'+selectedId+'_'+s+'.csv',[['模拟测量编号','验证范围','内折','模拟拉伸强度_MPa',...[base(),result()].map(r=>roundLabel(r)+' '+label(r.m)+' '+label(r.p)+' 预测_MPa')],...d.ids.map((id,i)=>[id,scopeName(s),s==='oof'?DB.folds[i]:'',d.y[i],values(base(),s).pred[i],values(result(),s).pred[i]])]);
 }
 
-const repo='https://github.com/YueQiandesedianzi/ml-workbench-readonly-preview';
+const repo='https://github.com/YueQiandesedianzi/ML-Bench';
 const ext=(url,name)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${name} ${ic('ExternalLink',15)}</a>`;
 const task=`你是 ML Workbench 的前端工程师。先检查仓库当前分支、README、frontend/server.py、preflight、stage2、stage3 及共享样式，核对 workbench/stage2.py 的分支校验、现有测试和示例数据。先报告当前数据流、复用点和风险。
 

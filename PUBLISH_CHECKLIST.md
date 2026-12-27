@@ -5,7 +5,7 @@
 
 - [x] 确认发布范围是“只读回放版”，不把完整交互版的审查结论混用过来。
 - [x] 许可证采用 MIT，版权人已填 `YueQiandesedianzi`（见 `LICENSE`）。
-- [x] 仓库定名为 `ml-workbench-readonly-preview`，README 标题、介绍与本清单一致。
+- [x] 已核对发布时的仓库名称和 README。当前仓库名为 `ML-Bench`。
 - [x] 核实图片与生成资产来源：架构图 / ER / 时序 / 案例过程图 / 契约对照图均由 `scripts/` 重绘；三张界面截图由 `scripts/_check_ui.mjs` 复现；上游 `integrations/` 快照保留其自身 LICENSE 与 MANIFEST。
 - [ ] 在全新目录克隆，安装依赖，并运行 `python tests/test_release.py -v --run-prototypes`（本地做过一次克隆校验：vendor 哈希与六份 JSONL 一致、`unittest` 通过；尚未在全新机器上跑完整 `--run-prototypes`）。
 - [x] 执行 `git diff --cached --check`、`git status --short`，确认没有个人会话、日志或缓存（`__pycache__`、`frontend/sessions` 均在 `.gitignore` 中，工作树 clean）。
@@ -13,14 +13,14 @@
 - [x] 先创建空仓库、再由本地首次提交推送，未把原工作区历史或其他项目带入。
 - [ ] 确认公开访问时六个案例的展示和 README 图片链接正常，并核对已创建的 `v0.1.0-readonly-preview` 标签。
 
-## 实际执行过的命令
+## 首次发布命令（远程地址已更新）
 
 ```bash
 git init -b main
 git add .
 git diff --cached --check
 git commit -m "feat: 只读工作台集成 MMS 门禁契约（阶段 1 + 2）"
-git remote add origin https://github.com/YueQiandesedianzi/ml-workbench-readonly-preview.git
+git remote add origin https://github.com/YueQiandesedianzi/ML-Bench.git
 git push -u origin main
 ```
 

@@ -57,7 +57,7 @@
 已完成：
 
 1. 采用 MIT，版权人 `YueQiandesedianzi`；
-2. 仓库定名 `ml-workbench-readonly-preview`，私有远端 `YueQiandesedianzi/ml-workbench-readonly-preview`；
+2. 首次发布时使用私有远端，仓库现已更名为 [ML-Bench](https://github.com/YueQiandesedianzi/ML-Bench)。
 3. 隔离原型、MMS 集成、真实契约运行、图表布局与重叠、界面自检均已纳入测试与 CI。
 
 公开（改为 public 或对外分发）前仍需：
