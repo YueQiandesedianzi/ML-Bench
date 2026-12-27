@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="ml-bench" content="__LAB_NONCE__">
+<title>ML Bench · 实验树</title>
+<link rel="stylesheet" href="lab.css">
+<link rel="stylesheet" href="lab-compare.css">
+<script defer src="lab-tree.js"></script>
+<script defer src="lab-compare.js"></script>
+<script defer src="lab.js"></script>
+</head>
+<body>
+<header id="top">
+  <div class="brand"><span class="mark" data-icon="tree"></span><span class="wordmark">ML Bench</span>
+    <select id="canvasPicker" aria-label="切换画布" title="在当前分支切换画布" disabled>
+      <option value="tg">Tg 消融</option>
+      <option value="regression">回归试跑</option>
+      <option value="quick">数据与验证</option>
+      <option value="network">积木组合</option>
+      <option value="architecture">单模型设计</option>
+    </select>
+  </div>
+  <nav id="views" aria-label="工作台视图">
+    <button data-view="work" aria-pressed="true" data-icon="layout">工作台</button>
+    <button data-view="map" aria-pressed="false" data-icon="tree">分支总览</button>
+    <button data-view="compare" aria-pressed="false" data-icon="bars">横向对比</button>
+  </nav>
+  <div class="tools"><span id="provider"></span><button id="refresh" data-icon="refresh" aria-label="刷新分支" title="刷新分支"></button>
+    <button id="help" data-icon="help" title="操作说明" aria-label="操作说明"></button></div>
+</header>
+<main id="work">
+  <section id="left" aria-label="实验树与对话">
+    <div class="panelTitle">
+      <h2><button id="foldTree" data-icon="down" aria-label="收起节点列表"></button>实验分支 <small id="count"></small></h2>
+      <button id="fork" class="light" data-icon="fork">新建分支</button>
+      <button id="collapse" data-icon="hide" title="收起左栏" aria-label="收起左栏"></button>
+    </div>
+    <div id="tree" aria-label="节点列表"></div>
+    <div id="threadTitle"></div>
+    <div id="thread" aria-live="polite"></div>
+    <div id="composer">
+      <div id="ideas"></div>
+      <div class="inputArea">
+        <p id="brief" hidden></p>
+        <textarea id="question" rows="2" maxlength="3000" placeholder="在当前分支继续提问…" aria-label="当前分支的问题或笔记"></textarea>
+        <div class="actions">
+          <button id="mode" data-icon="pencil" aria-pressed="false">笔记</button>
+          <button id="attach" data-icon="clip" aria-pressed="false">附实验摘要</button>
+          <button id="send" class="primary" data-icon="send">提问</button>
+        </div>
+      </div>
+      <small id="scope"></small>
+    </div>
+  </section>
+  <div id="grip" role="separator" tabindex="0" aria-label="调整分栏，双击恢复 35%" aria-orientation="vertical" aria-valuenow="35" title="左右拖动，双击恢复 35%"></div>
+  <button id="expand" data-icon="show" title="展开实验树" aria-label="展开实验树" hidden></button>
+  <iframe id="canvas" title="ML Bench 积木画布"></iframe>
+</main>
+<section id="map" class="full" hidden>
+  <div class="pagehead"><div><h1>分支总览</h1><p id="mapCount"></p></div>
+    <div class="tools"><input type="search" id="search" aria-label="查找节点" placeholder="搜索实验名称">
+      <button id="zoomOut" aria-label="缩小" data-icon="minus"></button><button id="fit">适应窗口</button><button id="zoomIn" data-icon="plus" aria-label="放大"></button>
+      <button class="primary" id="toCompare">对比实验</button></div>
+  </div>
+  <div id="mapSpace"><div id="mapSize"><div id="graph"></div></div></div>
+</section>
+<section id="compare" class="full" hidden>
+  <div class="pagehead"><div><h1>横向对比</h1><p id="compareCount"></p></div><div class="tools">
+     <button id="all">选择全部</button><button id="csv" class="primary" data-icon="download">导出 CSV</button>
+  </div></div>
+  <div id="compareBody"></div>
+</section>
+<dialog id="dialog"><form id="form"><h2 id="dTitle"></h2><div id="dBody"></div>
+  <footer><button type="button" id="cancel">取消</button><button id="confirm" class="primary" type="submit">确认</button></footer>
+</form></dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

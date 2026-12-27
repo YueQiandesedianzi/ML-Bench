@@ -1,0 +1,3 @@
+- insert:
+    - id: ml-bench-lab
+      name: '@local/ml-bench-lab'

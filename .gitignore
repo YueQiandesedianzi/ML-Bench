@@ -16,6 +16,7 @@ __pycache__/
 frontend/server*.log
 frontend/server.pid
 frontend/sessions/
+lab.sqlite3*
 events*.jsonl.bak
 *.bak
 
