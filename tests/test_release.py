@@ -120,12 +120,23 @@ class PreviewTests(unittest.TestCase):
                 self.assertIsNone(SERVER.current_open_plan(events))
 
     def test_local_markdown_assets_exist(self) -> None:
-        documents = [ROOT / "README.md", ROOT / "docs" / "机器学习建模探索工作台-产品设计文档.md"]
+        documents = [
+            ROOT / "README.md",
+            ROOT / "CONTRIBUTING.md",
+            ROOT / "docs" / "机器学习建模探索工作台-产品设计文档.md",
+            ROOT / "docs" / "workspace.md",
+            ROOT / "docs" / "canvases.md",
+            ROOT / "docs" / "modeling.md",
+            ROOT / "docs" / "quickstart.en.md",
+            *sorted((ROOT / "docs" / "tutorial").glob("*.md")),
+        ]
         checked = 0
         for document in documents:
             text = document.read_text(encoding="utf-8")
-            for link in re.findall(r"\[[^]]*\]\(([^)]+)\)|!\[[^]]*\]\(([^)]+)\)", text):
-                target = next(item for item in link if item)
+            targets = re.findall(r"\]\(([^)]+)\)", text)
+            # The tour uses <picture> with a static reduced-motion alternative.
+            targets.extend(re.findall(r'<[^>]*?\b(?:src|srcset|href)="([^"]+)"', text))
+            for target in targets:
                 if "://" in target or target.startswith("#"):
                     continue
                 target = target.split("#", 1)[0].strip("<>")

@@ -29,6 +29,7 @@
     if(Number.isFinite(r.r2))parts.push(`R² <b>${r.r2.toFixed(3)}</b>`);
     if(detail&&Number.isFinite(r.mae))parts.push(`MAE <b>${r.mae.toFixed(canvas(n)==='network'?4:2)}</b>`);
     if(canvas(n)==='network'&&!detail) return parts[0]+' · 末阶段';
+    if(detail)return parts.map(part=>`<span class="stat">${part}</span>`).join('');
     return parts.join(' · ');
   };
   const marker=n=>`<span class="marker ${n.kind} ${canvas(n)}" title="${n.kind==='run'?canvasNames[canvas(n)]:kind[n.kind]}">${icon(symbol[n.kind])}</span>`;
@@ -153,7 +154,7 @@
         `<p class="note">${esc(item.question||item.title)}</p>`;
       return `<article>${message}<footer>${kind[item.kind]} · ${stamp(item)} ${metric?`<button data-fork="${item.id}" title="从这次实验新建分支">${icon('fork')} 从此分支</button>`:''}</footer></article>`;
     }).join('');
-    $('#thread').innerHTML=content||`<div class="startHint">${icon('tree')}<h3>从一个问题开始</h3><p>对话和笔记留在分支里。<br>运行实验后，结果就会出现在树上。</p></div>`;
+    $('#thread').innerHTML=content||`<div class="startHint">${icon('tree')}<h3>从第一组实验开始</h3><p>在画布上运行实验，结果会自动存入分支。<br>在这里提问或记下你的判断。</p></div>`;
     $('#thread').scrollTop=$('#thread').scrollHeight;
   }
   function repaint(){

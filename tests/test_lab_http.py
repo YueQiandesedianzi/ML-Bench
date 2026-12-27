@@ -50,6 +50,10 @@ class LabHttpTests(TestCase):
         return json.loads(data)
 
     def test_origin_nonce_route_and_body_boundaries(self):
+        logo, headers = self.request("GET", "/bench-mark.svg")
+        self.assertEqual(headers["Content-Type"], "image/svg+xml")
+        self.assertIn(b"<svg", logo)
+        self.request("GET", "/other.svg", 404)
         _, headers = self.request("GET", "/bench-v5")
         self.assertNotIn(lab.DSH, headers["Content-Security-Policy"])
         self.request("GET", "/lab", 403, headers={"Host": "foreign.invalid"})

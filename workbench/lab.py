@@ -199,6 +199,9 @@ def make_server(lab, port=8772, harness=False):
                 return self._send(200, html, "text/html; charset=utf-8", headers)
             if self.path == "/bench-v5":
                 return self._send(200, canvas, "text/html; charset=utf-8", headers)
+            if self.path == "/bench-mark.svg":
+                return self._send(200, (preview.FRONTEND / "bench-mark.svg").read_bytes(),
+                                  "image/svg+xml", headers)
             if self.path in SHELL:
                 mime = "text/css" if self.path.endswith(".css") else "text/javascript"
                 return self._send(200, (preview.FRONTEND / self.path[1:]).read_bytes(),

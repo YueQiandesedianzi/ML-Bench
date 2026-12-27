@@ -1363,3 +1363,14 @@ body.p5dragging{user-select:none}
  #nav .tgLink{white-space:normal;text-align:center;font-size:min(3.55vw,14px);line-height:1.1}
  body:not(.deepMode) #nav:has(.tgLink){grid-template-columns:repeat(7,minmax(52px,1fr))}
 }
+
+/* The experiment tree already owns the product header. Keep the canvas
+   toolbar and its help / dataset button accessible within the iframe. */
+.embedded-lab #mast .brand .name{display:none}
+.embedded-lab #mast .brand .symbol{background:#e7f4ee;color:var(--green);width:32px;height:32px;border-radius:9px;box-shadow:none}
+.embedded-lab #mast .brand .symbol svg{width:20px;height:20px}
+.embedded-lab #mast .brand .project{border-left:0;padding-left:0;margin-left:0}
+@media(min-width:1101px){
+ .embedded-lab #mast .brand{gap:9px}
+ .embedded-lab #mast .brand .project{font-size:1rem}
+}

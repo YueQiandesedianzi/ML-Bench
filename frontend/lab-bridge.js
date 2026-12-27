@@ -3,6 +3,7 @@
 (() => {
   'use strict';
   if(!window.frameElement || !window.parent.MLBenchLab)return;
+  document.documentElement.classList.add('embedded-lab');
   const lab=window.parent.MLBenchLab, tg=window.MLCanvas;
   const owner = name => {
     switch(name){
